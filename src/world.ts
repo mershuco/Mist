@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import glade from './assets/border-glade.png';
+import glade from './assets/border-heath.png';
 import {areas, attacks, companions, enemies, points, zones, type Action, type EnemyKind} from './content.ts';
 import {add, awardXp, randomSource, type Ally, type Run, type Settings} from './run.ts';
 import {drawProp, drawTerrain, type Block} from './art.ts';
@@ -14,7 +14,8 @@ type Friend = Actor & {member:Ally;next:number};
 type Fx = XY & {ttl:number; start:number; color:number; radius:number; angle?:number; arc?:number};
 type Missile = XY & {target:Foe; life:number; color:number; damage:number; splash:boolean};
 type Marker = (typeof points.village)[number] & {used?:boolean};
-export type Encounter = { opponents:EnemyKind[]; title:string; objective?:string; tint?:number; final?:string; patterns?:Pattern[]; health?:number };
+export type FieldPoint=XY & {label:string;id:string;type:string};
+export type Encounter = { markers?:FieldPoint[];start?:XY; checkpoint?:(x:number,y:number)=>void; opponents:EnemyKind[]; title:string; objective?:string; tint?:number; final?:string; patterns?:Pattern[]; health?:number };
 type Hooks = {encounter?:Encounter;sync:()=>void;save:()=>void;notice:(message:string)=>void;result:(result:'lost'|'slain')=>void;interaction:(id:string)=>void};
 const clamp=Phaser.Math.Clamp;
 const dist=(a:XY,b:XY)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -48,15 +49,15 @@ export class World extends Phaser.Scene {
 
   constructor(readonly run:Run,private controls:GameInput,private settings:Settings,private hooks:Hooks) {super('World');}
   private get woodland(){return ['village','forest','trade','sanctuary'].includes(this.run.area);}
-  preload(){if(this.woodland)this.load.image('border-glade',glade);}
+  preload(){if(this.woodland)this.load.image('border-heath',glade);}
   create() {
     this.game.canvas.setAttribute('aria-label','안개의 너머 전투 화면');
     const texture=this.textures.createCanvas('ground',660,385)!;
     const layout=drawTerrain(texture.context,this.run.area,this.run.seed + Object.keys(areas).indexOf(this.run.area)*739);
     this.blocks=layout.blocks;
-    if(this.woodland&&this.textures.exists('border-glade')){
+    if(this.woodland&&this.textures.exists('border-heath')){
       texture.context.imageSmoothingEnabled=false;
-      texture.context.drawImage(this.textures.get('border-glade').getSourceImage() as HTMLImageElement,0,0,660,385);
+      texture.context.drawImage(this.textures.get('border-heath').getSourceImage() as HTMLImageElement,0,0,660,385);
     }
     texture.refresh();
     this.add.image(0,0,'ground').setOrigin(0).setScale(2).setDepth(-100);
@@ -75,7 +76,7 @@ export class World extends Phaser.Scene {
     this.markers.push({id:'gate',x:1129,y:391,label:'이동 경로',type:'exit'});
     const r=randomSource(this.run.seed ^ this.run.area.charCodeAt(0)*37);
     if(this.hooks.encounter){
-      this.markers=this.hooks.encounter.objective?[{id:'survey',label:this.hooks.encounter.objective,type:'story',x:678,y:385}]:[];
+      this.markers=this.hooks.encounter.markers??(this.hooks.encounter.objective?[{id:'survey',label:this.hooks.encounter.objective,type:'story',x:678,y:385}]:[]);
     }
     const pack=this.hooks.encounter?.opponents.map((kind,i)=>({kind,x:610+i*43,y:385+(i%3-1)*36}))??zones[p.area];
     pack.forEach((s,i)=>{
@@ -493,6 +494,11 @@ export class World extends Phaser.Scene {
         const v=l.setDepth(960);
         v.fillStyle(0x131c19,.7).fillEllipse(m.x,m.y+2,29,10);
         v.fillStyle(companions[name]?.color??0xb19b68).fillRect(m.x-8,m.y-20,16,17).fillStyle(0xbba98b).fillRect(m.x-5,m.y-29,10,11);
+      }
+      if(this.hooks.encounter?.markers&&m.type==='exit'){
+        l.fillStyle(0x29252b).fillRect(m.x-3,m.y-25,6,25);
+        l.fillStyle(0x755a48).fillRect(m.x-15,m.y-24,28,8);
+        l.fillStyle(0xaa8763).fillRect(m.x-15,m.y-24,26,2);
       }
       if(m.type==='camp'){
         l.fillStyle(0x2f3029).fillEllipse(m.x,m.y,44,17);

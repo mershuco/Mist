@@ -48,6 +48,21 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  if(!won){s.losses++;go('fallen');return;}win();
  });}catch{busy=false;page='error';render();}
  });
+ const fieldAreas:Record<string,AreaId>={morning:'village',bell:'village',trail:'forest',roads:'trade',region:'forest',site:'forest',capital:'fort',mirror:'sanctuary'};
+ async function roam(area:AreaId,key:string,options:typeof actions){
+ if(busy)return;busy=true;save();
+ try{
+ const {fight:enter}=await import('./battle');
+ const places=[[690,385],[430,300],[820,488],[309,450],[1020,345],[550,510],[930,235],[240,265],[1100,505],[780,225],[400,550],[580,222],[1150,270],[200,520],[800,605],[200,385],[1030,600],[480,625]];
+ const markers=options.map((o,i)=>{const stable=s.node==='trail'?roads.indexOf(o.label):-1;const [x,y]=places[s.node==='trail'?(stable>=0?stable:6):i%places.length];return {x,y,id:'field-'+i,type:/이야기|천막|진료소|엘렌/.test(o.label)?'person':/야영|모닥불/.test(o.label)?'camp':'exit',label:o.label};});
+ const prior=s.fieldPosition;
+ enter(root,s,area,{title:scene,opponents:[],markers,start:prior?.key===key?prior:undefined,checkpoint:(x,y)=>{s.fieldPosition={key,x,y};save();}},settings,(_won,_fallen,id)=>{
+ busy=false;if(id==='home'){exit();return;}
+ const index=markers.findIndex(m=>m.id===id);
+ if(index>=0){s.fieldPosition={key,x:markers[index].x,y:markers[index].y};save();options[index].fn();}
+ });
+ }catch{busy=false;book('error');}
+ }
  function offer(ids:string[],next:string){
  for(const id of ids.filter(id=>!s.party.includes(id)&&!s.departed.includes(id)))choose(character(id).name+'의 이야기를 듣는다',()=>{who=id;selection=next;book('recruit');});
  }
@@ -58,7 +73,10 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  if(page==='error'){panel('전장을 열 수 없습니다','게임 파일을 다시 불러온 뒤 전투를 이어갈 수 있습니다.');choose('원정으로',()=>book(''));}
  else if(page==='recruit'){
  const c=character(who);panel(c.name,c.meet,woods,who);
- if(s.party.length<5)step('동행을 제안한다',selection,()=>join(s,who));
+ if(!has('aided'+who)){
+ const task=character(who).quests[0];
+ fight(task.name+' · 현장을 조사한다',fieldAreas[selection]??'forest',[],()=>{flag(s,'aided'+who);save();book('recruit');},{objective:task.name});
+ }else if(s.party.length<5)step('동행을 제안한다',selection,()=>join(s,who));
  else copy+='\n\n동행 정원은 다섯 명입니다. 모닥불의 동료 수첩에서 앞으로의 길을 의논할 수 있습니다.';
  choose('돌아간다',()=>book(''));
  }else if(page==='journal'){
@@ -111,7 +129,8 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  }else if(n==='fallen'){
  panel('꺼진 불씨','변경 기사의 발자국이 안개 속에서 끊겼다. 남은 기록은 다음 원정에서 다시 읽을 수 있다.',den);
  choose('마지막 기록을 읽는다',()=>book('journal'));choose('새 원정을 시작한다',()=>book('restart'));
- }else if(n==='morning'){
+ }else if(n==='morning'){panel('에버린 마을','',village);step('엘렌 · 빈 손수레','ellen');
+ }else if(n==='ellen'){
  panel('에버린의 아침','광장에서 아이들이 쇠테를 굴린다. 대장장이가 기사의 방패 끈을 한 칸 조여 준다. 장터 끝에서 엘렌이 빈 손수레를 붙들고 있다.\n\n“해 뜨기 전에 돌아온댔어요. 외곽 초소까지 한번 가 주실래요?”',woods,'N12');fight('엘렌의 부탁을 받고 초소로 간다','trade',[],()=>go('tracks'),{objective:'외곽 초소 · 발자국 조사'});
  }else if(n==='tracks'){
  panel('돌아오는 발자국','수레 자국은 여기서 끝난다. 그 옆에 늑대 발자국이 있다. 마을을 향한 자국만 유난히 깊다. 등 뒤에서 종이 세 번 울린다.',woods,'P00');step('광장으로 달려간다','bell');
@@ -122,9 +141,15 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  panel('봉쇄 명령서',(has('rescue')?'엘렌이 남긴 쪽지에는 구조한 주민들의 이름이 적혀 있다.':'살아남은 수비병이 방패를 건넨다. 광장의 종은 더 울리지 않는다.')+'\n\n“중앙의 별도 명령이 있기 전까지 구조대를 파견하지 않는다.”\n\n진흙 묻은 왕실 인장이 아직 선명하다.',village,'P00');step('낡은 검과 방패를 챙겨 성문을 나선다','trail');
  }else if(n==='trail'){
  panel('홀로 걷는 길','성문 너머에서 여러 흔적이 갈라진다. 가장 먼저 응답할 사람을 찾아간다.',woods);
- starters.forEach((id,i)=>step(roads[i],'meeting',()=>{s.site=id;}));
+ starters.forEach((id,i)=>{if(!s.party.includes(id)&&!s.departed.includes(id))step(roads[i],'meeting',()=>{s.site=id;});});
+ step('늑대 발자국을 따라 굴로 간다','den');
  }else if(n==='meeting'){
- const c=character(s.site);panel(c.name,c.meet,woods,c.id);step('이 길을 함께 걷는다','den',()=>join(s,c.id));step('혼자서 굴로 향한다','den');
+ const c=character(s.site);panel(c.name,c.meet,woods,c.id);
+ const tasks:Record<string,[string,AreaId,EnemyKind[],string]>={C01:['피난민을 덮친 늑대를 막는다','fort',['wolf','wolf'],''],C11:['리본이 걸린 곳의 포위망을 뚫는다','forest',['wolf'],''],C21:['치료소에서 부상자의 들것을 찾는다','village',[],'부서진 수레 아래의 들것'],C19:['짐마차가 지나갈 길을 확보한다','trade',['guard'],''],C09:['습지 가장자리에서 해독초를 채집한다','sanctuary',[],'마른 갈대 아래 해독초'],C13:['올무에 걸린 늑대를 찾아 풀어준다','forest',[],'쓰러진 나무 아래 올무']};
+ const [label,area,foes,objective]=tasks[c.id];
+ if(!has('aided'+c.id))fight(label,area,foes,()=>{flag(s,'aided'+c.id);go('meeting');},{objective});
+ else if(s.party.length<5)step('이 길을 함께 걷는다','trail',()=>{join(s,c.id);flag(s,'first-'+c.id);});
+ step('변경 길로 돌아간다','trail');
  }else if(n==='den'){
  panel('월식의 늑대','은빛 늑대가 굴 입구를 막는다. 숨을 들이쉴 때마다 목덜미의 결정이 살 속을 파고든다.',den);
  if(!has('research'))step('굴 벽의 정화 기록을 조사한다','den',()=>flag(s,'research'));
@@ -205,6 +230,10 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  choose('모닥불 · 동료 수첩',()=>book('party'));choose('에르델 자유 탐사',()=>book('atlas'));
  if(s.hp<200&&s.gold>=12)choose('야영 치료 · 12 G',rest);
  if(s.gold>=50)step('야영지에서 검을 벼린다 · 50 G',n,()=>{s.gold-=50;s.power++;});
+ }
+ if(!page&&fieldAreas[n]){
+ const area=(n==='region'||n==='site')?(['fort','forest','den','trade','sanctuary'] as AreaId[])[s.region]:fieldAreas[n];
+ void roam(area,[n,n==='region'||n==='site'?s.region:'',n==='site'?s.site:''].join('-'),actions.slice());return;
  }
  const buttons=actions.map((a,i)=>'<button data-choice="'+i+'">'+esc(a.label)+'<span>›</span></button>').join('');
  root.innerHTML='<main class="chron"><div class="chron-scenery" style="background-image:url('+art+')"></div><header><button data-home>‹ 타이틀</button><span>'+esc(s.company)+'</span><button data-journal>원정 기록</button></header><section class="chron-layout"><div class="chron-figure">'+portrait(actor)+'</div><article><small>'+(ch?'제'+ch+'장':'프롤로그')+'　·　'+lore.chapters[ch]+'</small><h1>'+esc(scene)+'</h1><p class="chron-copy">'+esc(copy)+'</p>'+extra+'<nav>'+buttons+'</nav><footer>체력 '+s.hp+' / 200　·　'+s.gold+' G　·　동행 '+s.party.length+' / 5'+(storageError?'　·　저장 공간 사용 불가':'')+'</footer></article></section></main>';
