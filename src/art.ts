@@ -92,7 +92,7 @@ export function drawProp(c:Context,p:Decor,area:AreaId) {
   const x=70,y=112;
   if(type==='tree'){
     const h=31+variant*10;
-    pine(c,x,y,h,r,area==='forest'||area==='sanctuary'?['#20372e','#344d39','#57704c','#466344']:['#23372f','#3b503d','#5b6d50','#485e47']);
+    pine(c,x,y,h,r,area==='forest'||area==='sanctuary'?['#185347','#27784f','#6ba956','#458d51']:['#254739','#397348','#74964f','#50824c']);
     return;
   }
   if(type==='rock'){

@@ -1,3 +1,4 @@
+import {drawPortrait} from '../art';
 import {makeGame,type Encounter} from '../world';
 import {GameInput,spaceKeys} from '../input';
 import {createRun,recruit,type Settings,consume} from '../run';
@@ -9,13 +10,15 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
  run.area=area;run.x=545;run.y=385;run.player.hp=s.hp;run.upgrade=s.power;
  for(const id of s.party){recruit(run,id as CompanionId);}
  const input=new GameInput(), events=new AbortController(),opts={signal:events.signal};
- root.innerHTML='<section class="chron-fight"><div class="chron-arena"></div><header><strong></strong><span class="vitals"></span><meter class="enemy-meter" aria-label="적 잔여 체력" min="0" max="100" value="100"></meter></header><aside role="status"></aside><footer><div class="dpad">'+['↑','←','↓','→'].map((k,i)=>'<button data-dir="'+i+'">'+k+'</button>').join('')+'</div><div>'+[['attack','검격 J'],['guard','방패 K'],['dodge','회피 ␣'],['q','초승달 Q'],['f','화톳불 F'],['potion','물약 Z'],['interact','조사 G'],['pause','휴식 Ⅱ']].map(([a,b])=>'<button data-act="'+a+'">'+b+'</button>').join('')+'</div></footer></section>';
+ root.innerHTML='<section class="chron-fight"><div class="chron-arena"></div><header><canvas class="knight-face" width="48" height="48"></canvas><div class="health-gauge"><b></b><label></label></div><strong></strong><span class="vitals"></span><meter class="enemy-meter" aria-label="적 잔여 체력" min="0" max="100" value="100"></meter></header><aside role="status"></aside><footer><div class="dpad">'+['↑','←','↓','→'].map((k,i)=>'<button data-dir="'+i+'">'+k+'</button>').join('')+'</div><div>'+[['attack','검격 J'],['guard','방패 K'],['dodge','회피 ␣'],['q','초승달 Q'],['f','화톳불 F'],['potion','물약 Z'],['interact','조사 G'],['pause','휴식 Ⅱ']].map(([a,b])=>'<button data-act="'+a+'">'+b+'</button>').join('')+'</div></footer></section>';
  root.querySelector('strong')!.textContent=encounter.title;
+ drawPortrait(root.querySelector<HTMLCanvasElement>('.knight-face')!.getContext('2d')!,'#73899b');
+ const hpFill=root.querySelector<HTMLElement>('.health-gauge b')!,hpLabel=root.querySelector<HTMLElement>('.health-gauge label')!;
  const status=root.querySelector('aside')!,vitals=root.querySelector('.vitals')!;
  status.textContent=encounter.objective?'오른쪽 표식으로 이동한 뒤 G 또는 조사를 누르세요.':'이동 WASD / 방향키 · J 검격 · K 방어 · G 동료 구조';
  const meter=root.querySelector<HTMLMeterElement>('.enemy-meter')!;meter.hidden=!encounter.opponents.length;
  let done=false;
- const world=makeGame(root.querySelector('.chron-arena')!,run,input,settings,{encounter,sync:()=>{meter.value=world.scene.encounterHealth()??0;vitals.textContent='체력 '+Math.ceil(run.player.hp)+' / 200　기력 '+Math.ceil(run.player.stamina)+'　마나 '+Math.floor(run.player.mana)+'　물약 '+(run.bag.potion??0);},notice:m=>{status.textContent=m;},save:()=>{},interaction:id=>{if(id==='survey')complete(true);},result:r=>complete(r==='slain')});
+ const world=makeGame(root.querySelector('.chron-arena')!,run,input,settings,{encounter,sync:()=>{meter.value=world.scene.encounterHealth()??0;hpFill.style.width=100*run.player.hp/run.player.maxHp+'%';hpLabel.textContent=Math.ceil(run.player.hp)+' / '+run.player.maxHp;vitals.textContent='기력 '+Math.ceil(run.player.stamina)+'　마나 '+Math.floor(run.player.mana)+'　물약 '+(run.bag.potion??0);},notice:m=>{status.textContent=m;},save:()=>{},interaction:id=>{if(id==='survey')complete(true);},result:r=>complete(r==='slain')});
  function complete(won:boolean){
  if(done)return;done=true;events.abort();world.scene.paused=true;
  s.hp=Math.max(1,Math.ceil(run.player.hp));if(won)s.gold+=run.gold-150;

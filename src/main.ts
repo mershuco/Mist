@@ -1,6 +1,6 @@
 import './style.css';
 import {drawPortrait} from './art.ts';
-import titleArt from './assets/TITLE_arkel.png';
+import titleArt from './assets/arkel-sunset.png';
 import {areas, areaIds, attacks, companions, enemies, items, tactics, type Action, type AreaId, type CompanionId, type ItemId, type Tactic} from './content.ts';
 import {GameInput, spaceKeys} from './input.ts';
 import {add, buy, canPurify, consume, craft, createRun, finish, getPrice, mark, newSave, obtainEvidence, recruit, rest, sell, travel, upgrade, validSave, type Outcome, type Run, type Settings} from './run.ts';

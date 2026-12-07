@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import glade from './assets/border-glade.png';
 import {areas, attacks, companions, enemies, points, zones, type Action, type EnemyKind} from './content.ts';
 import {add, awardXp, randomSource, type Ally, type Run, type Settings} from './run.ts';
 import {drawProp, drawTerrain, type Block} from './art.ts';
@@ -46,11 +47,17 @@ export class World extends Phaser.Scene {
   paused=false;
 
   constructor(readonly run:Run,private controls:GameInput,private settings:Settings,private hooks:Hooks) {super('World');}
+  private get woodland(){return ['village','forest','trade','sanctuary'].includes(this.run.area);}
+  preload(){if(this.woodland)this.load.image('border-glade',glade);}
   create() {
     this.game.canvas.setAttribute('aria-label','안개의 너머 전투 화면');
     const texture=this.textures.createCanvas('ground',660,385)!;
     const layout=drawTerrain(texture.context,this.run.area,this.run.seed + Object.keys(areas).indexOf(this.run.area)*739);
     this.blocks=layout.blocks;
+    if(this.woodland&&this.textures.exists('border-glade')){
+      texture.context.imageSmoothingEnabled=false;
+      texture.context.drawImage(this.textures.get('border-glade').getSourceImage() as HTMLImageElement,0,0,660,385);
+    }
     texture.refresh();
     this.add.image(0,0,'ground').setOrigin(0).setScale(2).setDepth(-100);
     layout.foreground.forEach((prop,index)=>{
