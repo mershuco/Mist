@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "assetPurpose": "character-concept",
+  "positionOrder": "left-to-right",
+  "characterCount": 45,
+  "lineups": [
+    {
+      "path": "lineups/01-border.png",
+      "width": 1983,
+      "height": 793,
+      "mode": "RGBA",
+      "sha256": "fed72b1221b431b8f4f68a94fd4aacd9b032207cbab063f23d3da7e14790e2c1",
+      "title": "남부 변경의 여행자",
+      "cast": [
+        {
+          "id": "P00",
+          "name": "이름 없는 기사",
+          "position": 1
+        },
+        {
+          "id": "C11",
+          "name": "실비아",
+          "position": 2
+        },
+        {
+          "id": "C13",
+          "name": "펜릭",
+          "position": 3
+        },
+        {
+          "id": "C09",
+          "name": "이네스",
+          "position": 4
+        },
+        {
+          "id": "C21",
+          "name": "세라",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/02-oath.png",
+      "width": 2172,
+      "height": 724,
+      "mode": "RGBA",
+      "sha256": "e2c46bc363f0957fd28aea07373323c65f8486c2df557a386660e7d3646baeb1",
+      "title": "왕관과 북부 전쟁",
+      "cast": [
+        {
+          "id": "C01",
+          "name": "레온하르트",
+          "position": 1
+        },
+        {
+          "id": "C02",
+          "name": "아델린",
+          "position": 2
+        },
+        {
+          "id": "C03",
+          "name": "가레스",
+          "position": 3
+        },
+        {
+          "id": "C04",
+          "name": "로웬",
+          "position": 4
+        },
+        {
+          "id": "C05",
+          "name": "브란",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/03-research.png",
+      "width": 2172,
+      "height": 724,
+      "mode": "RGBA",
+      "sha256": "f4dc11c50ae0876faab7bf62753f515aa2c712601616970feef69bde02e7d87a",
+      "title": "왕립 연구의 생존자들",
+      "cast": [
+        {
+          "id": "C06",
+          "name": "엘리시아",
+          "position": 1
+        },
+        {
+          "id": "C07",
+          "name": "노아",
+          "position": 2
+        },
+        {
+          "id": "C08",
+          "name": "루시엔",
+          "position": 3
+        },
+        {
+          "id": "C20",
+          "name": "셀렌",
+          "position": 4
+        },
+        {
+          "id": "C17",
+          "name": "미라",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/04-frontiers.png",
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "sha256": "6322c85b9a3a69bf95ee8346c45081de258c988a85b74610a2e4d471e50e162e",
+      "title": "숲과 국경 너머",
+      "cast": [
+        {
+          "id": "C12",
+          "name": "이리스",
+          "position": 1
+        },
+        {
+          "id": "C14",
+          "name": "네리스",
+          "position": 2
+        },
+        {
+          "id": "C15",
+          "name": "라크",
+          "position": 3
+        },
+        {
+          "id": "C28",
+          "name": "니아",
+          "position": 4
+        },
+        {
+          "id": "C26",
+          "name": "리오",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/05-keepers.png",
+      "width": 2172,
+      "height": 724,
+      "mode": "RGBA",
+      "sha256": "c7fc8b4c365a346632fe5e52c84c582c2feafd1bce60d7a860619ee2e0dd902d",
+      "title": "계약과 책임",
+      "cast": [
+        {
+          "id": "C16",
+          "name": "카인",
+          "position": 1
+        },
+        {
+          "id": "C18",
+          "name": "베스퍼",
+          "position": 2
+        },
+        {
+          "id": "C19",
+          "name": "드레이크",
+          "position": 3
+        },
+        {
+          "id": "C27",
+          "name": "토르벤",
+          "position": 4
+        },
+        {
+          "id": "C29",
+          "name": "하란",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/06-memory.png",
+      "width": 2172,
+      "height": 724,
+      "mode": "RGBA",
+      "sha256": "22afec0d4e35cdb1fe3837cd29d5970008654827d63f4de73d6eef564bd06968",
+      "title": "시간·신앙·기억",
+      "cast": [
+        {
+          "id": "C10",
+          "name": "오르페오",
+          "position": 1
+        },
+        {
+          "id": "C22",
+          "name": "모르텐",
+          "position": 2
+        },
+        {
+          "id": "C23",
+          "name": "아스트라",
+          "position": 3
+        },
+        {
+          "id": "C24",
+          "name": "유리안",
+          "position": 4
+        },
+        {
+          "id": "C25",
+          "name": "에바",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/07-throne.png",
+      "width": 1983,
+      "height": 793,
+      "mode": "RGBA",
+      "sha256": "7dbc42dcb7bc49a47bd4ca7139b7bb4ad53b1860a0cc34e4c5fdb9f11d17b016",
+      "title": "기억과 왕좌",
+      "cast": [
+        {
+          "id": "C30",
+          "name": "아인",
+          "position": 1
+        },
+        {
+          "id": "N01",
+          "name": "알베리크",
+          "position": 2
+        },
+        {
+          "id": "N02",
+          "name": "이사벨",
+          "position": 3
+        },
+        {
+          "id": "N03",
+          "name": "발테르",
+          "position": 4
+        },
+        {
+          "id": "N04",
+          "name": "에드문트",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/08-factions.png",
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "sha256": "2912c57b660e269dbf39a29a71d082ef8216da43256781a59abb8e5505abd399",
+      "title": "세력의 얼굴",
+      "cast": [
+        {
+          "id": "N05",
+          "name": "라비안",
+          "position": 1
+        },
+        {
+          "id": "N06",
+          "name": "아르덴",
+          "position": 2
+        },
+        {
+          "id": "N07",
+          "name": "솔라스",
+          "position": 3
+        },
+        {
+          "id": "N08",
+          "name": "말릭",
+          "position": 4
+        },
+        {
+          "id": "N09",
+          "name": "에델하르트",
+          "position": 5
+        }
+      ]
+    },
+    {
+      "path": "lineups/09-voices.png",
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "sha256": "043bca3c497c6635106ce8d86fe224b577e5a28246a5748956cd1e7e4e206d62",
+      "title": "목격자와 경계의 인물",
+      "cast": [
+        {
+          "id": "N10",
+          "name": "리아",
+          "position": 1
+        },
+        {
+          "id": "N11",
+          "name": "헬가",
+          "position": 2
+        },
+        {
+          "id": "N12",
+          "name": "엘렌",
+          "position": 3
+        },
+        {
+          "id": "S01",
+          "name": "하르벤",
+          "position": 4
+        },
+        {
+          "id": "S10",
+          "name": "아르비스",
+          "position": 5
+        }
+      ]
+    }
+  ],
+  "campIllustration": {
+    "path": "forest-camp.png",
+    "width": 1448,
+    "height": 1086,
+    "mode": "RGB",
+    "sha256": "4976d3fad72b2b15ba54b03feca935f9c65f94dec73ffe90146003e0df231741",
+    "cast": [
+      {
+        "id": "P00",
+        "name": "이름 없는 기사",
+        "position": 1
+      },
+      {
+        "id": "C11",
+        "name": "실비아",
+        "position": 2
+      },
+      {
+        "id": "C13",
+        "name": "펜릭",
+        "position": 3
+      },
+      {
+        "id": "C21",
+        "name": "세라",
+        "position": 4
+      }
+    ]
+  }
+}

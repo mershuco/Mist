@@ -1,0 +1,1182 @@
+{
+  "version": 1,
+  "status": "concept-review",
+  "layout": [
+    "front-three-quarter",
+    "side-profile",
+    "rear-three-quarter",
+    "face-detail"
+  ],
+  "entries": [
+    {
+      "id": "P00",
+      "name": "이름 없는 기사",
+      "group": "protagonist",
+      "file": "protagonist/P00_reference.png",
+      "masterLine": 525,
+      "role": "에버린의 변방 수비병이자 플레이어 주인공",
+      "recruitment": null,
+      "appearance": "낡은 은회색 갑옷, 짙은 청회색 망토, 왼쪽 어깨 변방 수비대 문장, 오른손 철검과 왼손 소형 방패.",
+      "palette": [],
+      "reviewNote": "변방 수비대 문장은 캐릭터 기준 왼쪽 어깨, 소형 방패는 왼손, 철검은 오른손.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.473,
+      "sha256": "8f45c6332fa2ca8131bfdda4cfc896051014a16cb97cab51f352f86cc37249b0"
+    },
+    {
+      "id": "C01",
+      "name": "레온하르트",
+      "group": "companions",
+      "file": "companions/C01_reference.png",
+      "masterLine": 952,
+      "role": "성기사.",
+      "recruitment": "피난민을 보호하다 포위된 레온하르트를 돕는다. 그가 보호하는 시민들을 버리지 않고 구조하면 긍정적인 영입 조건이 형성된다.",
+      "appearance": "40대 초반 남성. 큰 키와 넓은 어깨. 은회색 머리카락과 짧은 수염, 청회색 눈동자. 백은색 중갑과 낡은 흰 망토를 착용한다.",
+      "palette": [
+        "#343D49",
+        "#8495A5",
+        "#CBD4DA",
+        "#E4DEC9",
+        "#B9A16C"
+      ],
+      "reviewNote": "피난민을 보호하는 성기사. 백은색 중갑, 낡은 흰 망토, 태양과 성문 방패.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.608,
+      "sha256": "8bc060f5b210dee5c4cb5979b20b38e20bcc32e1acb1673b2cee83debd3487ab"
+    },
+    {
+      "id": "C02",
+      "name": "아델린",
+      "group": "companions",
+      "file": "companions/C02_reference.png",
+      "masterLine": 1036,
+      "role": "왕가의 검사.",
+      "recruitment": "추격을 받고 있는 여행자를 구조한다. 왕실 인장을 확인한 이후 그녀가 자신의 정체를 공개할 수 있다.",
+      "appearance": "20대 초반 여성. 낮게 묶은 긴 금발과 청색 눈동자. 청색 여행 망토, 은빛 경갑, 숨겨진 왕실 인장.",
+      "palette": [
+        "#29364E",
+        "#526E9C",
+        "#A9BACF",
+        "#D8B66D",
+        "#E5CF9B"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.475,
+      "sha256": "11ef33c5754c5fb9aae979cbddbba99f3e2b868371f93338cb666bbaec2ccc68"
+    },
+    {
+      "id": "C03",
+      "name": "가레스",
+      "group": "companions",
+      "file": "companions/C03_reference.png",
+      "masterLine": 1118,
+      "role": "대검사.",
+      "recruitment": "서부 전쟁터에서 망령 병사들과 교전 중인 가레스를 만난다.",
+      "appearance": "30대 후반 남성. 큰 체격, 거친 갈색 머리와 턱수염. 왼쪽 눈썹부터 뺨으로 이어지는 흉터. 검은 철제 중갑과 해진 적갈색 망토.",
+      "palette": [
+        "#25272D",
+        "#55535A",
+        "#858A8C",
+        "#8B4245",
+        "#AC8770"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.594,
+      "sha256": "eb0b974e1c628c993d329a2545bee5f7b1cb8184280df8c5281bb171cf2670ed"
+    },
+    {
+      "id": "C04",
+      "name": "로웬",
+      "group": "companions",
+      "file": "companions/C04_reference.png",
+      "masterLine": 1196,
+      "role": "근위 창병.",
+      "recruitment": "군사 시설에서 위험에 처한 로웬을 돕거나 그의 가족과 관련된 단서를 전달한다.",
+      "appearance": "30대 후반 남성. 짧은 갈색 머리와 갈색 눈동자. 신중하고 피곤한 인상. 청회색 근위 갑옷과 짧은 망토, 가족 초상화가 담긴 펜던트.",
+      "palette": [
+        "#303C47",
+        "#718291",
+        "#B4BFC3",
+        "#795D45",
+        "#C0A374"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.427,
+      "sha256": "57f36467c258b9a54c94ac1d1357583e690320bdea670b5e6a6ce229c524d3d2"
+    },
+    {
+      "id": "C05",
+      "name": "브란",
+      "group": "companions",
+      "file": "companions/C05_reference.png",
+      "masterLine": 1270,
+      "role": "광전사.",
+      "recruitment": "북부 또는 서부의 전투 사건에서 브란과 협력한다.",
+      "appearance": "30대 초반 남성. 매우 큰 체격, 붉은빛 갈색 머리와 두꺼운 수염. 북부 전통 모피, 가죽 전투복, 부족 문양.",
+      "palette": [
+        "#503C33",
+        "#8E654A",
+        "#B6A58B",
+        "#924443",
+        "#C18D5B"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.606,
+      "sha256": "3cc786f39dc27d5092e983552f974a2175271005dc5875bacaac737ea8aa6034"
+    },
+    {
+      "id": "C06",
+      "name": "엘리시아",
+      "group": "companions",
+      "file": "companions/C06_reference.png",
+      "masterLine": 1340,
+      "role": "화염 마법사.",
+      "recruitment": "불타거나 붕괴된 연구 시설에서 연구 기록을 지키는 엘리시아를 돕는다.",
+      "appearance": "20대 후반 여성. 어깨 아래까지 내려오는 짙은 적발과 호박색 눈동자. 검붉은 마법 로브, 비대칭 금빛 자수, 검은 장갑, 연구 기록.",
+      "palette": [
+        "#30232E",
+        "#703239",
+        "#B84E3E",
+        "#E58A4E",
+        "#F0CB84"
+      ],
+      "reviewNote": "붕괴한 연구시설에서 기록을 보호하는 화염 연구자. 불꽃 수정과 지팡이 사이에 틈을 유지.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.491,
+      "sha256": "1ba32ac3d98a4c6e37a653a74a57f230dd98a4e9864f80fc8411da6d500c6c56"
+    },
+    {
+      "id": "C07",
+      "name": "노아",
+      "group": "companions",
+      "file": "companions/C07_reference.png",
+      "masterLine": 1416,
+      "role": "빙결 마법사.",
+      "recruitment": "얼어붙은 실험 시설에서 노아를 발견한다. 적대적으로 반응할 수 있으나 무리하게 공격하지 않고 신뢰를 확보할 수 있다.",
+      "appearance": "10대 후반 소년. 마른 체형, 창백한 피부, 짧은 백발, 얼음색 눈동자. 회백색 셔츠, 청색 연구소 코트, 끊어진 손목 구속 장식.",
+      "palette": [
+        "#29364C",
+        "#5E88B4",
+        "#91C2DA",
+        "#D7E5EA",
+        "#F0F2F0"
+      ],
+      "reviewNote": "끊어진 손목 구속 장식이 핵심. 지팡이 등 세부 소품은 원화 제안.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.504,
+      "sha256": "8a81186fd75ac4640c5241d0102a6999a264877d3c8fd06c0082dbe47988485d"
+    },
+    {
+      "id": "C08",
+      "name": "루시엔",
+      "group": "companions",
+      "file": "companions/C08_reference.png",
+      "masterLine": 1484,
+      "role": "뇌전 마법사.",
+      "recruitment": "고장 난 마력 장치 주변에서 기억을 잃은 루시엔을 발견한다.",
+      "appearance": "20대 중후반 남성. 남색 머리카락 중 한 줄이 은빛이며 황금색 눈동자. 남색 연구자 코트, 자주색 안감, 구리색 마력 회로.",
+      "palette": [
+        "#252A3B",
+        "#4D4D70",
+        "#777AA9",
+        "#C0B05D",
+        "#F3E4A5"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.511,
+      "sha256": "19a79b7a550b2ec6819e7eee42ea59c4081cc6d6927bc04255d81d95447f58c2"
+    },
+    {
+      "id": "C09",
+      "name": "이네스",
+      "group": "companions",
+      "file": "companions/C09_reference.png",
+      "masterLine": 1544,
+      "role": "연금술사.",
+      "recruitment": "피난민 치료소에서 약재와 치료 인력이 부족한 이네스를 돕는다.",
+      "appearance": "20대 후반 여성. 땋은 밤색 머리, 녹갈색 눈, 작은 원형 안경. 갈색 코트, 녹색 천, 가죽 앞치마, 여러 약병이 담긴 가방.",
+      "palette": [
+        "#40382F",
+        "#796047",
+        "#9D8767",
+        "#769B72",
+        "#C4D4AC"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.549,
+      "sha256": "0ea283c835541e7b04e579117ebfb81879f0c2c51c7dfb80c83d31e156707ba1"
+    },
+    {
+      "id": "C10",
+      "name": "오르페오",
+      "group": "companions",
+      "file": "companions/C10_reference.png",
+      "masterLine": 1610,
+      "role": "시간술사.",
+      "recruitment": "고대 시간 연구 시설 또는 반복되는 기억 사건에서 오르페오를 만난다.",
+      "appearance": "50대 후반 남성. 긴 회색 머리, 은빛 수염, 보라색 눈. 어두운 보라색 코트와 낡은 금빛 기하학 문양.",
+      "palette": [
+        "#343044",
+        "#625A76",
+        "#8B819B",
+        "#AD9368",
+        "#D6C6A2"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.585,
+      "sha256": "153e9496db1e90336952a94ec09ac76b4bf29fe29fe19a83616d741b5b278aa6"
+    },
+    {
+      "id": "C11",
+      "name": "실비아",
+      "group": "companions",
+      "file": "companions/C11_reference.png",
+      "masterLine": 1674,
+      "role": "정찰 궁수.",
+      "recruitment": "잊혀진 숲에서 안개 늑대들에게 포위된 실비아를 구조한다.",
+      "appearance": "20대 초중반 여성. 묶은 은백색 장발과 녹색 눈동자. 녹색 후드 망토, 가죽 경갑, 화살통, 손목의 리본.",
+      "palette": [
+        "#293D35",
+        "#526F4F",
+        "#8EA179",
+        "#CDD4C0",
+        "#D8D7CE"
+      ],
+      "reviewNote": "잊혀진 숲의 정찰궁수. 녹색 후드, 은장식 장궁, 화살통과 손목 리본.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.523,
+      "sha256": "4a97330b36e1ee81b015139dbc6a2ddeba04db0a65ac1d6995df07f76487fddf"
+    },
+    {
+      "id": "C12",
+      "name": "이리스",
+      "group": "companions",
+      "file": "companions/C12_reference.png",
+      "masterLine": 1748,
+      "role": "정령술사.",
+      "recruitment": "오염된 정령을 공격하지 않고 진정시키거나 정화하는 사건에서 만날 수 있다.",
+      "appearance": "20대 초반 여성. 긴 녹갈색 머리와 청록색 눈동자. 녹색 로브, 아이보리색 천, 덩굴 및 정령석 장식.",
+      "palette": [
+        "#34493B",
+        "#6C906B",
+        "#A2C29B",
+        "#D4DDC4",
+        "#80B7B1"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.531,
+      "sha256": "ed3b20e451662a5cbed4345a8798531b8e0a2a5d4d6ec3e5c0a0537d69aa9267"
+    },
+    {
+      "id": "C13",
+      "name": "펜릭",
+      "group": "companions",
+      "file": "companions/C13_reference.png",
+      "masterLine": 1819,
+      "role": "야수조련사.",
+      "recruitment": "숲에서 부상당한 늑대를 치료하거나 펜릭의 사냥 사건을 돕는다.",
+      "appearance": "20대 후반 남성. 갈색 장발과 수염, 황갈색 눈동자. 갈색 가죽 방어구와 회갈색 모피 망토.",
+      "palette": [
+        "#3D382E",
+        "#70664E",
+        "#9C8F72",
+        "#8C9A87",
+        "#B8B2A2"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.532,
+      "sha256": "7e93aab73a7b6f308422393401f9b3f81ff3eb5b8236343abcab77e82c526fdf"
+    },
+    {
+      "id": "C14",
+      "name": "네리스",
+      "group": "companions",
+      "file": "companions/C14_reference.png",
+      "masterLine": 1883,
+      "role": "물의 마법사.",
+      "recruitment": "침몰 해안에서 수중 통로나 주민 구조 문제를 해결하며 만난다.",
+      "appearance": "20대 중반 수중 종족 여성. 긴 청록색 머리, 밝은 청색 눈동자, 귀와 목 주변의 작은 비늘과 지느러미. 바다색 로브와 진주 및 조개 장식.",
+      "palette": [
+        "#203D50",
+        "#3F7E96",
+        "#75BAC4",
+        "#B8D9D4",
+        "#C9B78B"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.538,
+      "sha256": "b2bfb71e6ab68947737afe42291d1c077ee8723a5babecff05a370d9690b6cec"
+    },
+    {
+      "id": "C15",
+      "name": "라크",
+      "group": "companions",
+      "file": "companions/C15_reference.png",
+      "masterLine": 1947,
+      "role": "대지 전사.",
+      "recruitment": "인간 주민에게 위협적인 존재로 오해받는 라크를 돕는다.",
+      "appearance": "젊은 성인 거인족 남성. 일반 인간의 약 1.6배 신장. 돌처럼 단단한 회갈색 피부, 짙은 머리, 황갈색 눈. 큰 체격과 달리 순하고 수줍은 표정. 낡은 인간식 망토와 가죽 장식.",
+      "palette": [
+        "#444B40",
+        "#747B66",
+        "#9D9D83",
+        "#637B50",
+        "#BBA47D"
+      ],
+      "reviewNote": "인게임 상대 신장은 인간의 약 1.6배로 설정. 망치에 묶은 가족 리본 유지.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.548,
+      "sha256": "cffc1532ef5215e4ba3cdded29124de95844ede2de78c68eaa65319fbb45732c"
+    },
+    {
+      "id": "C16",
+      "name": "카인",
+      "group": "companions",
+      "file": "companions/C16_reference.png",
+      "masterLine": 2015,
+      "role": "암살자.",
+      "recruitment": "왕실 추격대에게 쫓기는 카인을 구조하거나 거래를 통해 협력한다.",
+      "appearance": "20대 후반 남성. 검은 머리, 회색 눈, 오른쪽 눈 아래 흉터. 검은 후드와 회색 경갑, 가족의 펜던트.",
+      "palette": [
+        "#1C2029",
+        "#363A47",
+        "#655F74",
+        "#9B969D",
+        "#874950"
+      ],
+      "reviewNote": "캐릭터 기준 오른쪽 눈 아래 흉터와 오른손 단검의 붉은 천.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.526,
+      "sha256": "fe5ac784ff62e3f9ff231860659e516ac399e2896c867614268cdae0cbe11c52"
+    },
+    {
+      "id": "C17",
+      "name": "미라",
+      "group": "companions",
+      "file": "companions/C17_reference.png",
+      "masterLine": 2089,
+      "role": "도적.",
+      "recruitment": "도난 사건이나 암시장 사건에서 미라를 만난다. 그녀의 행동 이유를 확인하면 협력할 수 있다.",
+      "appearance": "20대 초반 여성. 짧은 비대칭 밤색 머리와 갈색 눈. 자주색 스카프, 가죽 조끼, 여러 주머니와 자물쇠 도구.",
+      "palette": [
+        "#423244",
+        "#765875",
+        "#B38065",
+        "#D5AF83",
+        "#7B8C91"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.472,
+      "sha256": "1f2b0d869f3b9a8d608d88abeb97d0f0eab742b77379db318e5093a7c4bbc869"
+    },
+    {
+      "id": "C18",
+      "name": "베스퍼",
+      "group": "companions",
+      "file": "companions/C18_reference.png",
+      "masterLine": 2151,
+      "role": "환술사 및 정보상.",
+      "recruitment": "암시장의 정보 거래 사건을 통해 협력한다.",
+      "appearance": "30대 초반 남성. 검보라색 머리와 회보라색 눈동자. 한쪽 얼굴을 가리는 반가면. 검보라색 긴 코트와 금빛 장식.",
+      "palette": [
+        "#292638",
+        "#51435F",
+        "#786786",
+        "#C0B09D",
+        "#BDA16F"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.513,
+      "sha256": "ab114921b71bbe587b7cda9104701f1f4f292c9dd2c42a228de0efb82d46ee01"
+    },
+    {
+      "id": "C19",
+      "name": "드레이크",
+      "group": "companions",
+      "file": "companions/C19_reference.png",
+      "masterLine": 2217,
+      "role": "용병 쌍검사.",
+      "recruitment": "주점 또는 교역소에서 용병 계약을 체결한다.",
+      "appearance": "30대 초반 남성. 거친 갈색 머리, 짧은 수염, 호박색 눈. 가죽과 철판 방어구, 붉은 목수건, 용병단 휘장.",
+      "palette": [
+        "#49382F",
+        "#7A6350",
+        "#9F9B90",
+        "#8C5147",
+        "#C2A57A"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.471,
+      "sha256": "07902ce14eae0cbdbbce465317067b3566ebef32aec0c49bb9b526917d5ae89d"
+    },
+    {
+      "id": "C20",
+      "name": "셀렌",
+      "group": "companions",
+      "file": "companions/C20_reference.png",
+      "masterLine": 2281,
+      "role": "혈검사.",
+      "recruitment": "피난민을 지키다가 지쳐 쓰러진 셀렌을 구조한다.",
+      "appearance": "20대 초반 여성. 검은 장발, 붉은 눈동자, 창백한 피부. 검붉은 경갑과 짧은 망토, 친구의 목걸이.",
+      "palette": [
+        "#29242D",
+        "#65313E",
+        "#A34851",
+        "#BDBBC2",
+        "#DAC0B9"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.51,
+      "sha256": "2dc4bc1a25bbcd6204745ae3c6755cfa62d35767313f898263f6ad9875f423ed"
+    },
+    {
+      "id": "C21",
+      "name": "세라",
+      "group": "companions",
+      "file": "companions/C21_reference.png",
+      "masterLine": 2341,
+      "role": "성직자.",
+      "recruitment": "피난민 또는 감염자 치료 사건에서 세라를 돕는다.",
+      "appearance": "20대 중반 여성. 묶은 금갈색 머리와 녹갈색 눈. 아이보리색 로브, 황금색 자수, 치료용 가방.",
+      "palette": [
+        "#827A65",
+        "#C4B897",
+        "#EEE4CE",
+        "#CFAD67",
+        "#91B9B3"
+      ],
+      "reviewNote": "피난민과 감염자를 돕는 성직자. 치료 가방, 아이보리 로브와 태양 지팡이.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.439,
+      "sha256": "b3dc08e60a507db7d780d698572bb4ec6178b82c34afa92f33ff7f2189f4541f"
+    },
+    {
+      "id": "C22",
+      "name": "모르텐",
+      "group": "companions",
+      "file": "companions/C22_reference.png",
+      "masterLine": 2407,
+      "role": "사령술사.",
+      "recruitment": "묘지 또는 영혼 관련 사건에서 모르텐을 만난다.",
+      "appearance": "40대 후반 남성. 회색 장발, 수염, 창백한 피부와 보라색 눈. 검보라색 로브, 가족 초상화 펜던트, 기억 유리병.",
+      "palette": [
+        "#25242D",
+        "#51485E",
+        "#79658B",
+        "#B4BEC0",
+        "#7EAAA5"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.578,
+      "sha256": "8ef168aac7b365d086576774a96ec9dfe6e46b4169649a5f93d66101cecdc034"
+    },
+    {
+      "id": "C23",
+      "name": "아스트라",
+      "group": "companions",
+      "file": "companions/C23_reference.png",
+      "masterLine": 2474,
+      "role": "예언술사.",
+      "recruitment": "별의 관측소 또는 예언 사건에서 만난다.",
+      "appearance": "20대 초반 여성. 연보라색 장발, 남색 눈동자, 눈가의 별빛 문양. 별자리 로브와 천문 장식.",
+      "palette": [
+        "#29334E",
+        "#625B91",
+        "#A499C8",
+        "#D4C4A6",
+        "#EEE5CA"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.539,
+      "sha256": "6d5cde003e9367646e89acf7231fd2dec3d787ae139dea25cd882a1b7868133b"
+    },
+    {
+      "id": "C24",
+      "name": "유리안",
+      "group": "companions",
+      "file": "companions/C24_reference.png",
+      "masterLine": 2538,
+      "role": "불멸의 기사.",
+      "recruitment": "고대 유적의 수호자와 대화하거나 시험을 통과한다.",
+      "appearance": "600년 전 고대 왕국 출신. 얼굴은 투구에 가려져 있으며 내부에서 창백한 청색 영혼빛이 나온다. 검은 고대 갑주, 균열, 고대 왕국 문장, 회청색 망토.",
+      "palette": [
+        "#1E242B",
+        "#414B56",
+        "#768592",
+        "#A9BEC4",
+        "#79B7C6"
+      ],
+      "reviewNote": "갑주 속 청색 영혼빛을 얼굴 확대 컷에도 유지.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.579,
+      "sha256": "a161f189105611334206c926bf2872ec8f25592fff0d001fce36310fb813b1c7"
+    },
+    {
+      "id": "C25",
+      "name": "에바",
+      "group": "companions",
+      "file": "companions/C25_reference.png",
+      "masterLine": 2604,
+      "role": "저주술사.",
+      "recruitment": "성녀 감옥 또는 봉인 시설에서 에바를 구조한다.",
+      "appearance": "20대 초반 여성. 은보라색 장발, 연보라색 눈동자. 낡은 아이보리색 성녀 후보 로브와 보라색 망토. 손목과 팔에 봉인 장식.",
+      "palette": [
+        "#342B43",
+        "#665477",
+        "#9E87BC",
+        "#D1C6DB",
+        "#B9B5AC"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.589,
+      "sha256": "5a45ecb55bbf1986aaa4a0f023c0644933bef3a2c875d60bacdd3b5068a8b87d"
+    },
+    {
+      "id": "C26",
+      "name": "리오",
+      "group": "companions",
+      "file": "companions/C26_reference.png",
+      "masterLine": 2666,
+      "role": "음유시인.",
+      "recruitment": "야영지, 주점 또는 폐허에서 연주하는 리오를 만난다.",
+      "appearance": "20대 중반 남성. 밝은 갈색 웨이브 머리와 녹갈색 눈. 녹색과 갈색 여행복, 깃털 모자, 긴 스카프.",
+      "palette": [
+        "#3C4A42",
+        "#718269",
+        "#9B7954",
+        "#BD9C6C",
+        "#DFCC9E"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.49,
+      "sha256": "9cec101a5d25749fd651eee3be5c2931d0926f0712e2bf90d50096c8b6843e29"
+    },
+    {
+      "id": "C27",
+      "name": "토르벤",
+      "group": "companions",
+      "file": "companions/C27_reference.png",
+      "masterLine": 2730,
+      "role": "전투 대장장이.",
+      "recruitment": "무너진 대장간 또는 용광로 복구 사건에서 토르벤을 만난다.",
+      "appearance": "50대 초반 남성. 넓은 체격, 회갈색 머리, 풍성한 수염. 가죽 앞치마와 철제 어깨 보호대.",
+      "palette": [
+        "#403731",
+        "#755A43",
+        "#9F8063",
+        "#8A969C",
+        "#D8A05A"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.551,
+      "sha256": "06f0a09edc8876ca5d0f93abe15f91e6a10d7ab155a9f69ea4174d058173e260"
+    },
+    {
+      "id": "C28",
+      "name": "니아",
+      "group": "companions",
+      "file": "companions/C28_reference.png",
+      "masterLine": 2794,
+      "role": "공간 마법사.",
+      "recruitment": "불안정한 공간 균열에서 나타난 니아를 돕는다.",
+      "appearance": "20대 초반 여성. 짧은 연보라색 머리와 청록색 눈. 외부 세계의 보라색 및 청록색 여행 코트, 공간 문양.",
+      "palette": [
+        "#30314F",
+        "#625887",
+        "#8B72BA",
+        "#69B4B9",
+        "#C5DFDB"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.513,
+      "sha256": "e21e53bccde1ab8fb817ea09f38e4b43d6d744e1e6c3538db02cf29aed9e8ae0"
+    },
+    {
+      "id": "C29",
+      "name": "하란",
+      "group": "companions",
+      "file": "companions/C29_reference.png",
+      "masterLine": 2858,
+      "role": "수도사.",
+      "recruitment": "수도원 또는 피난민 구조 사건에서 하란을 만난다.",
+      "appearance": "40대 초반 남성. 짧게 민 머리와 갈색 눈. 단단한 체형, 오래된 전투 흉터, 황갈색 수도복.",
+      "palette": [
+        "#493F36",
+        "#806A50",
+        "#B49B74",
+        "#D2C6AA",
+        "#8C977F"
+      ],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.554,
+      "sha256": "a3c06a05300de4af01c5199304ed83768987e0c3a835b5bb4149bffd037fa4f5"
+    },
+    {
+      "id": "C30",
+      "name": "아인",
+      "group": "companions",
+      "file": "companions/C30_reference.png",
+      "masterLine": 2922,
+      "role": "기억술사.",
+      "recruitment": "안개 속에서 적대적이지 않은 기억 생명체를 발견한다. 즉시 공격하지 않고 대화 및 보호를 선택할 경우 아인이라는 이름을 얻을 수 있다.",
+      "appearance": "인간의 기억에서 탄생한 안개 생명체. 젊은 성인처럼 보이는 중성적인 외형. 창백한 백발, 보라색과 청록색의 서로 다른 눈동자. 가슴에 작은 기억 결정이 빛난다.",
+      "palette": [
+        "#2C293E",
+        "#66577F",
+        "#B6A9CB",
+        "#DEDDE5",
+        "#85B8C3"
+      ],
+      "reviewNote": "보라색과 청록색 홍채, 가슴 기억 결정, 안개 생명체의 중성적 실루엣.",
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.486,
+      "sha256": "d3bd4314a746a588e475fc8345dcb029afaab4172edc2c3c808f4ed7fe052a89"
+    },
+    {
+      "id": "N01",
+      "name": "알베리크",
+      "group": "npcs",
+      "file": "npcs/N01_reference.png",
+      "masterLine": 3121,
+      "role": "에르델 왕국의 국왕",
+      "recruitment": null,
+      "appearance": "검푸른 왕실 예복, 창백한 얼굴, 금빛 왕관.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.507,
+      "sha256": "fbd5301e5a283451072b675b1a9e828c4145d1bf84c43feadd69bb5834b0746e"
+    },
+    {
+      "id": "N02",
+      "name": "이사벨",
+      "group": "npcs",
+      "file": "npcs/N02_reference.png",
+      "masterLine": 3139,
+      "role": "에르델 왕국의 왕비",
+      "recruitment": null,
+      "appearance": "금백색 예복, 우아한 머리 장식. 인간형, 과거 기억, 기억 생명체 형태를 지원한다.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.523,
+      "sha256": "846622d6dc9b23fdad23e58d2ffc3161b1fb8a11f86962027d737b25cde30122"
+    },
+    {
+      "id": "N03",
+      "name": "발테르",
+      "group": "npcs",
+      "file": "npcs/N03_reference.png",
+      "masterLine": 3153,
+      "role": "백은 기사단의 강경한 지도자",
+      "recruitment": null,
+      "appearance": "각진 얼굴, 무거운 은철 갑옷, 검은 군기와 대형 방패. 최종 보스 철의 섭정으로 등장할 수 있다.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.485,
+      "sha256": "6503edb38ba001e71230796f30f153e598a96a4ab46f90a5d26a6f2c767c202f"
+    },
+    {
+      "id": "N04",
+      "name": "에드문트",
+      "group": "npcs",
+      "file": "npcs/N04_reference.png",
+      "masterLine": 3169,
+      "role": "왕실 재상",
+      "recruitment": null,
+      "appearance": "검은 귀족 코트, 금빛 인장, 여러 계약서.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.47,
+      "sha256": "b3ab34b0cd6e85fc820bcff14f84056b07998e07a66d28c2cfb55be6e376473a"
+    },
+    {
+      "id": "N05",
+      "name": "라비안",
+      "group": "npcs",
+      "file": "npcs/N05_reference.png",
+      "masterLine": 3183,
+      "role": "검은 까마귀의 지도자",
+      "recruitment": null,
+      "appearance": "검은 깃털 장식과 적갈색 망토.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.529,
+      "sha256": "2ab16a660eaba3998db646b2b357f87a44251bf751457a2a513c0a9766203f7e"
+    },
+    {
+      "id": "N06",
+      "name": "아르덴",
+      "group": "npcs",
+      "file": "npcs/N06_reference.png",
+      "masterLine": 3195,
+      "role": "왕국의 마법 연구자",
+      "recruitment": null,
+      "appearance": "잿빛 로브, 오래된 연구 기록, 마력 증폭 장치. 정상 연구자 및 폭주 마법사 외형.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.527,
+      "sha256": "5bd8c2a597fe7fc05fa8bd616cb6fa5def2e35188463b928423559e4d21b693e"
+    },
+    {
+      "id": "N07",
+      "name": "솔라스",
+      "group": "npcs",
+      "file": "npcs/N07_reference.png",
+      "masterLine": 3209,
+      "role": "백은 교단의 대주교",
+      "recruitment": null,
+      "appearance": "백금색 예복, 태양 문양 성물.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.504,
+      "sha256": "86c387eca5b25e2a41fdf883597eddce84c5cb3195c377f5a046afcb421861b1"
+    },
+    {
+      "id": "N08",
+      "name": "말릭",
+      "group": "npcs",
+      "file": "npcs/N08_reference.png",
+      "masterLine": 3221,
+      "role": "안개와 기억 생명체를 받아들이려는 인물",
+      "recruitment": null,
+      "appearance": "검보라색 예복과 영혼 마력.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.517,
+      "sha256": "2d4a3b5c85b4bfa42fb8ebdff1a3dbd57db6cc1c593fe89482e9a2d0613fbdec"
+    },
+    {
+      "id": "N09",
+      "name": "에델하르트",
+      "group": "npcs",
+      "file": "npcs/N09_reference.png",
+      "masterLine": 3233,
+      "role": "에르델 초대 국왕",
+      "recruitment": null,
+      "appearance": "고대 금속 갑주, 검은 금빛 왕관.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.521,
+      "sha256": "1661b497a142cd576b09c9f8fe20aab79d1b7861590fbe2a52d614bf33f2db91"
+    },
+    {
+      "id": "N10",
+      "name": "리아",
+      "group": "npcs",
+      "file": "npcs/N10_reference.png",
+      "masterLine": 3245,
+      "role": "실비아의 여동생 · 세계수 사건",
+      "recruitment": null,
+      "appearance": "실비아와 닮은 은빛 머리, 연한 녹색 복장. 인간형, 과거 외형, 세계수 융합형을 지원한다.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.493,
+      "sha256": "0e280c47928ead0c0c6e6be2bc42a6e55dbd867a7104f303d3bc0363db35f8d4"
+    },
+    {
+      "id": "N11",
+      "name": "헬가",
+      "group": "npcs",
+      "file": "npcs/N11_reference.png",
+      "masterLine": 3257,
+      "role": "이동 상단 지도자",
+      "recruitment": null,
+      "appearance": "두꺼운 여행용 코트와 여러 거래 가방.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.597,
+      "sha256": "84f23647df9d984903aab6fd55ccbe61fb8d04ca0b2f4d57a98edcdff3574e4d"
+    },
+    {
+      "id": "N12",
+      "name": "엘렌",
+      "group": "npcs",
+      "file": "npcs/N12_reference.png",
+      "masterLine": 3267,
+      "role": "에버린 생존 주민",
+      "recruitment": null,
+      "appearance": "소박한 여행복과 생활 도구.",
+      "palette": [],
+      "reviewNote": null,
+      "isVisualProposal": false,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.515,
+      "sha256": "8ea0f0289c3f6e51338249321680368542b545220537f946a36cbaeba3fe1644"
+    },
+    {
+      "id": "S01",
+      "name": "하르벤",
+      "group": "story",
+      "file": "story/S01_reference.png",
+      "masterLine": 4570,
+      "role": "북부 전쟁 · 브란과 가레스의 과거",
+      "recruitment": null,
+      "appearance": "",
+      "palette": [],
+      "reviewNote": "인간형, 북부 전쟁과 중량 검술은 원문. 외형 세부는 원화 제안.",
+      "isVisualProposal": true,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.541,
+      "sha256": "aec0e2b6d9e4f3874219d480a964aa044483dae254e8512c5edb23afa0325fdf"
+    },
+    {
+      "id": "S10",
+      "name": "아르비스",
+      "group": "story",
+      "file": "story/S10_reference.png",
+      "masterLine": 4628,
+      "role": "공간 균열 · 니아의 고향",
+      "recruitment": null,
+      "appearance": "",
+      "palette": [],
+      "reviewNote": "공간 균열과 니아 고향에 관련된 존재. 신체와 의상 세부는 원화 제안.",
+      "isVisualProposal": true,
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "visibleCoverage": 0.474,
+      "sha256": "74fc632c3fa61f60966bae2851fecc2cb0fb7bf89f56167b638ab61bb43d987a"
+    }
+  ]
+}

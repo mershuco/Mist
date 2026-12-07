@@ -1,0 +1,12 @@
+{
+  "status":"planned",
+  "music": {
+    "transition":{"fadeInMs":750,"fadeOutMs":950,"combatToExplorationHoldMs":2500,"bossPhaseCrossfadeMs":1200},
+    "cues":["title","prologue","region-r01","region-r02","region-r03","region-r04","region-r05","region-r06","region-r07","region-r08","region-r09","safe-hub","camp","battle","elite","region-boss","story-boss","final-boss","companion-theme","companion-quest","grief","awakening","last-campfire","ending","epilogue","run-failed"]
+  },
+  "effects": {
+    "maxConcurrentPerCue":3,
+    "cues":["step","run","gear","swing-sword","swing-greatsword","swing-axe","swing-hammer","swing-spear","bow","arrow-impact","guard","parry","guard-break","hit","cast","element","explosion","heal","shield","purify","mist","monster","boss-intro","chest","door","harvest","upgrade","craft","gold","level-up","button","panel","quest-update"]
+  },
+  "clips": {}
+}

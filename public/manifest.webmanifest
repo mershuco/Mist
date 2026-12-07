@@ -1,0 +1,11 @@
+{
+  "name":"안개의 너머 | Beyond the Mist",
+  "short_name":"안개의 너머",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "orientation":"landscape",
+  "background_color":"#121614",
+  "theme_color":"#121614",
+  "lang":"ko"
+}

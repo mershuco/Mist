@@ -1,0 +1,51 @@
+import {makeGame,type Encounter} from '../world';
+import {GameInput,spaceKeys} from '../input';
+import {createRun,recruit,type Settings,consume} from '../run';
+import {type AreaId,type CompanionId,type Action} from '../content';
+import type {State} from './story';
+
+export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,settings:Settings,finish:(won:boolean,fallen:string[])=>void){
+ const run=createRun('변경의 기사','#73899b',s.seed+s.seen.length*293+s.losses);
+ run.area=area;run.x=545;run.y=385;run.player.hp=s.hp;run.upgrade=s.power;
+ for(const id of s.party){recruit(run,id as CompanionId);}
+ const input=new GameInput(), events=new AbortController(),opts={signal:events.signal};
+ root.innerHTML='<section class="chron-fight"><div class="chron-arena"></div><header><strong></strong><span class="vitals"></span><meter class="enemy-meter" aria-label="적 잔여 체력" min="0" max="100" value="100"></meter></header><aside role="status"></aside><footer><div class="dpad">'+['↑','←','↓','→'].map((k,i)=>'<button data-dir="'+i+'">'+k+'</button>').join('')+'</div><div>'+[['attack','검격 J'],['guard','방패 K'],['dodge','회피 ␣'],['q','초승달 Q'],['f','화톳불 F'],['potion','물약 Z'],['interact','조사 G'],['pause','휴식 Ⅱ']].map(([a,b])=>'<button data-act="'+a+'">'+b+'</button>').join('')+'</div></footer></section>';
+ root.querySelector('strong')!.textContent=encounter.title;
+ const status=root.querySelector('aside')!,vitals=root.querySelector('.vitals')!;
+ status.textContent=encounter.objective?'오른쪽 표식으로 이동한 뒤 G 또는 조사를 누르세요.':'이동 WASD / 방향키 · J 검격 · K 방어 · G 동료 구조';
+ const meter=root.querySelector<HTMLMeterElement>('.enemy-meter')!;meter.hidden=!encounter.opponents.length;
+ let done=false;
+ const world=makeGame(root.querySelector('.chron-arena')!,run,input,settings,{encounter,sync:()=>{meter.value=world.scene.encounterHealth()??0;vitals.textContent='체력 '+Math.ceil(run.player.hp)+' / 200　기력 '+Math.ceil(run.player.stamina)+'　마나 '+Math.floor(run.player.mana)+'　물약 '+(run.bag.potion??0);},notice:m=>{status.textContent=m;},save:()=>{},interaction:id=>{if(id==='survey')complete(true);},result:r=>complete(r==='slain')});
+ function complete(won:boolean){
+ if(done)return;done=true;events.abort();world.scene.paused=true;
+ s.hp=Math.max(1,Math.ceil(run.player.hp));if(won)s.gold+=run.gold-150;
+ const fallen=run.allies.filter(a=>a.state==='dead').map(a=>a.id);
+ setTimeout(()=>{world.game.destroy(true);finish(won,fallen);},0);
+ }
+ const act=(a:string)=>{if(a==='pause'){world.scene.paused=!world.scene.paused;input.reset();status.textContent=world.scene.paused?'전투 일시정지 · 휴식을 다시 누르면 계속합니다.':'';return;}
+ if(world.scene.paused)return;
+ if(a==='interact')world.scene.interact();else if(a==='potion')consume(run,'potion');else if(a==='guard')input.guard=true;else input.pending.push(a as Action);};
+ const dirs=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
+ root.querySelectorAll<HTMLButtonElement>('footer button').forEach(b=>{
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(b.dataset.dir)input.keys.add(dirs[+b.dataset.dir]);else act(b.dataset.act!);};
+ b.onpointerup=b.onpointercancel=()=>{if(b.dataset.dir)input.keys.delete(dirs[+b.dataset.dir]);if(b.dataset.act==='guard')input.guard=false;};
+ });
+ const canvas=root.querySelector('.chron-arena')!;
+ canvas.addEventListener('pointerdown',e=>{const p=e as PointerEvent;world.scene.screenAim(p.clientX,p.clientY);if(p.button===2)input.guard=true;else input.press=performance.now();},opts);
+ window.addEventListener('pointerup',()=>{input.release();input.guard=false;},opts);
+ canvas.addEventListener('contextmenu',e=>e.preventDefault(),opts);
+ window.addEventListener('blur',()=>{input.reset();world.scene.paused=true;status.textContent='전투 일시정지 · 휴식을 눌러 계속하세요.';},opts);
+ window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey)return;
+ if(dirs.includes(e.code)||e.code==='Space')e.preventDefault();
+ input.keys.add(e.code);
+ if(e.code==='KeyJ'&&!e.repeat)input.press=performance.now();
+ if(e.repeat)return;
+ if(e.code==='KeyG')world.scene.interact();
+ if(e.code==='KeyK')act('guard');if(e.code==='KeyZ')act('potion');
+ if(spaceKeys[e.code])act(spaceKeys[e.code]);
+ if(/^Digit[1-5]$/.test(e.code))world.scene.companionUltimate(+e.code.slice(-1)-1);
+ if(e.code==='Escape')act('pause');
+ },opts);
+ window.addEventListener('keyup',e=>{input.keys.delete(e.code);if(e.code==='KeyK')input.guard=false;if(e.code==='KeyJ')input.release();},opts);
+}

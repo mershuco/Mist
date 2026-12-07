@@ -1,0 +1,14 @@
+import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const dir=resolve('.standalone');
+let html=await readFile(resolve(dir,'index.html'),'utf8');
+const script=html.match(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/);
+const css=html.match(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/);
+if(!script||!css)throw Error('단일 파일에 포함할 번들을 찾을 수 없습니다.');
+const js=await readFile(resolve(dir,script[1]),'utf8');
+html=html.replace(script[0],()=>'<script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script>');
+const style=await readFile(resolve(dir,css[1]),'utf8');
+html=html.replace(css[0],()=>'<style>'+style+'</style>').replace(/<link[^>]+(?:manifest\.webmanifest|favicon\.ico)[^>]*>/g,'');
+await mkdir('release',{recursive:true});
+await writeFile('release/Beyond-the-Mist.html',html);
+await rm(dir,{recursive:true,force:true});
