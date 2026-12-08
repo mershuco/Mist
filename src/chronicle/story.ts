@@ -25,3 +25,12 @@ export function endings(s:State){
  const conditions=[h('crown')&&open&&h('rescue')&&safe,h('dissolve')&&open,h('iron'),h('council')&&open&&h('rescue'),h('roots')&&supply,h('souls')&&independent&&free&&!h('secular'),h('secular')&&independent,h('rights')&&life!=='seal'&&free,h('rights')&&independent&&free,free&&s.proof.includes(11),memory==='loop',h('trade')&&supply,!open&&safe,life==='seal'||mist==='seal',s.party.length===0&&s.departed.length>0,open&&free&&supply&&independent&&safe&&h('rights')];
  return conditions.flatMap((yes,i)=>yes?[i+1]:[]);
 }
+
+export function learnedTechniques(state: State): ('q' | 'e' | 'f' | 'r')[] {
+  const learned: ('q' | 'e' | 'f' | 'r')[] = [];
+  if (state.flags.some(flag => ['slain', 'banish', 'purify'].includes(flag))) learned.push('q');
+  if (regions.some(region => state.flags.includes(region.flag))) learned.push('e');
+  if (state.flags.includes('design') || state.flags.includes('covenant')) learned.push('f');
+  if (state.boss) learned.push('r');
+  return learned;
+}

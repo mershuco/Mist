@@ -1,6 +1,6 @@
 import './style.css';
-import {lore,regions,starters,cid,character,chapter,fresh,flag,proof,join,boss,endings,type State} from './story';
-import type {AreaId,EnemyKind} from '../content';
+import {lore,regions,starters,cid,character,chapter,fresh,flag,proof,join,boss,endings,learnedTechniques,type State} from './story';
+import {attacks,type AreaId,type EnemyKind} from '../content';
 import type {Settings} from '../run';
 import type {Encounter} from '../world';
 import framing from './framing.json';
@@ -83,6 +83,7 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  panel('원정 기록',s.company+' · 확보한 증거 '+s.proof.length+' / 12');
  const routes=[has('crown'),has('iron')||has('council')||has('dissolve'),has('roots'),has('clinic'),has('souls'),has('rights'),has('trade'),s.proof.includes(11)];
  extra='<h3>원정의 발자취</h3><p>'+esc(routeNames.filter((_,i)=>routes[i]).join(' · ')||'에버린의 생존자를 찾고 있다.')+'</p><h3>확보한 기록</h3>'+s.proof.map(i=>'<p>'+esc(lore.evidence[i-1])+'</p>').join('')+'<h3>동행과 이별</h3><p>'+esc([...s.party.map(id=>character(id).name),...s.departed.map(id=>character(id).name+(has('dead'+id)?' †':' · 이별'))].join(' / ')||'홀로 걷는 중')+'</p>';
+ extra+='<h3>전투 기술</h3><p>검격 · 방어 · 회피'+learnedTechniques(s).map(key=>' · '+esc(attacks[key].name)+' '+key.toUpperCase()).join('')+'</p>';
  extra+='<h3>지난 원정</h3>'+previous().map(r=>'<p>'+esc(r.company)+' · '+esc(r.outcome)+'</p>').join('');
  choose('원정으로',()=>book(''));
  }else if(page==='atlas'){
@@ -159,7 +160,7 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  for(const [key,label] of [['slain','마지막 일격을 가한다'],['banish','숲 밖으로 몰아낸다'],['purify','결정을 분리하고 상처를 돌본다']])if(key!=='purify'||has('research')||s.party.some(id=>['C09','C13','C21'].includes(id)))step(label,'fire',()=>flag(s,key));
  }else if(n==='fire'){
  panel('첫 번째 모닥불',has('purify')?'아르갈의 울음이 산 너머에서 들린다. 이번에는 짧고 맑다.':'숲이 조용해진다. 기사는 흙 위에 에버린의 지도를 그린다.',camp,s.party[0]??'P00');
- extra='<label>원정대 이름 <input id="company" maxlength="24" value="'+esc(s.company)+'"></label>';
+ extra='<p class="technique-earned">습득 · 초승달 베기 <kbd>Q</kbd></p><label>원정대 이름 <input id="company" maxlength="24" value="'+esc(s.company)+'"></label>';
  step('황혼의 교역소로 향한다','roads',()=>{s.company=root.querySelector<HTMLInputElement>('#company')?.value.trim().slice(0,24)||'변경 원정대';s.hp=200;});
  }else if(n==='roads'){
  panel('헬가의 지도','헬가가 숯으로 다섯 길에 동그라미를 친다. “전부 구하겠다면 어디부터 갈지부터 정해. 사람들이 기다리고 있어.”',camp,'N11');
