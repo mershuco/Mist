@@ -21,3 +21,28 @@ test('네 회로의 조합마다 결말이 있으며 열여섯 결말이 모두 
  }}
  assert.equal(covered.size,16);
 });
+
+test('성장 카드는 원정마다 한 길을 선택하고 보상을 한 번만 계산한다',async()=>{
+ const {earnGrowth,growthOffers,takeGrowth,combatGrowth}=await import('../src/chronicle/growth.ts');
+ const state=fresh();
+ assert.deepEqual(growthOffers(state),[]);
+ earnGrowth(state,'rescue',42);
+ earnGrowth(state,'rescue',42);
+ assert.deepEqual(growthOffers(state).map(card=>card.id),['blade','guard','flame']);
+ assert.equal(takeGrowth(state,'guard'),true);
+ assert.equal(state.growth?.xp,2);
+ assert.deepEqual(combatGrowth(state).actions,['e']);
+ earnGrowth(state,'pact',60);
+
+ const offers=growthOffers(state);
+ assert.equal(offers.length,3);
+ assert.equal(new Set(offers.map(card=>card.id)).size,3);
+ assert.ok(offers.every(card=>card.path==='guard'));
+ const restored=JSON.parse(JSON.stringify(state));
+ assert.deepEqual(growthOffers(restored),offers);
+ assert.equal(takeGrowth(restored,'blade'),false);
+ assert.equal(takeGrowth(restored,offers[0].id),true);
+ assert.deepEqual(growthOffers(restored),[]);
+ assert.notDeepEqual(combatGrowth(restored).modifiers,combatGrowth(state).modifiers);
+ assert.deepEqual(combatGrowth(fresh()).actions,[]);
+});

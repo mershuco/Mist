@@ -3,7 +3,8 @@ import {makeGame,type Encounter} from '../world';
 import {GameInput,bindJoystick,spaceKeys} from '../input';
 import {createRun,recruit,type Settings,consume} from '../run';
 import {companions,type AreaId,type CompanionId,type Action} from '../content';
-import {learnedTechniques,type State} from './story';
+import {combatGrowth,growthCost,initGrowth} from './growth';
+import type {State} from './story';
 
 const actionButtons = [
  ['attack','검격','J','⚔'], ['guard','방어','K','⛨'], ['dodge','회피','␣','»'],
@@ -11,12 +12,14 @@ const actionButtons = [
  ['r','새벽의 맹세','R','✦'], ['potion','물약','Z','✚'], ['interact','조사','G','◇']
 ] as const;
 
-export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,settings:Settings,finish:(won:boolean,fallen:string[],point?:string)=>void){
+export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,settings:Settings,finish:(won:boolean,fallen:string[],point?:string,xp?:number)=>void){
  const run=createRun('변경의 기사','#73899b',s.seed+s.seen.length*293+s.losses);
  run.area=area;run.x=encounter.start?.x??545;run.y=encounter.start?.y??385;run.player.hp=s.hp;run.upgrade=s.power;
  for(const id of s.party){recruit(run,id as CompanionId);}
  const input=new GameInput(), events=new AbortController(),opts={signal:events.signal};
- const learned=learnedTechniques(s);
+ const {actions:learned,modifiers}=combatGrowth(s);
+ const growth=initGrowth(s);
+ let earnedXp=0;
  const combat=encounter.opponents.length>0;
  const actions=new Set<string>(['interact',...(combat?['attack','heavy','guard','dodge','potion',...learned]:[])]);
  const buttons=actionButtons.filter(([action])=>actions.has(action)).map(([action,label,key,icon])=>
@@ -27,7 +30,7 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
    <header>
      <canvas class="knight-face" width="48" height="48"></canvas>
      <div class="health-gauge"><b></b><span></span></div>
-     <strong></strong><span class="vitals"></span>
+     <strong></strong><span class="vitals"></span><span class="growth-meter"></span>
      <meter class="enemy-meter" aria-label="적 잔여 체력" min="0" max="100" value="100"></meter>
    </header>
    <aside role="status"></aside>
@@ -38,6 +41,8 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
    </footer>
  </section>`;
  const resetJoystick=bindJoystick(root.querySelector<HTMLElement>('.chron-stick')!,input,events.signal);
+ const growthMeter=root.querySelector('.growth-meter')!;
+ growthMeter.textContent='성장 '+growth.xp+' / '+growthCost(growth);
  root.querySelector('strong')!.textContent=encounter.title;
  drawPortrait(root.querySelector<HTMLCanvasElement>('.knight-face')!.getContext('2d')!,'#73899b');
  const hpFill=root.querySelector<HTMLElement>('.health-gauge b')!,hpLabel=root.querySelector<HTMLElement>('.health-gauge span')!;
@@ -49,7 +54,10 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
  if(field){const map=document.createElement('canvas');map.width=140;map.height=80;map.className='field-map';map.setAttribute('aria-label','주변 흔적과 현재 위치');root.querySelector('.chron-fight')!.append(map);radar=map.getContext('2d');}
  let lastSave=0;
  let done=false;
- const world=makeGame(root.querySelector('.chron-arena')!,run,input,settings,{encounter,sync:()=>{
+ const world=makeGame(root.querySelector('.chron-arena')!,run,input,settings,{
+ encounter:{...encounter,modifiers},
+ experience:xp=>{earnedXp+=xp;growthMeter.textContent='성장 '+(growth.xp+earnedXp)+' / '+growthCost(growth);},
+ sync:()=>{
  if(field&&radar){const ctx=radar;ctx.fillStyle='#201e23';ctx.fillRect(0,0,140,80);
  for(const m of field){ctx.fillStyle=m.type==='person'?'#b5c5c2':'#c49e67';ctx.fillRect(m.x/1320*140-2,m.y/770*80-2,4,4);}
  ctx.fillStyle='#fff3cb';ctx.fillRect(run.x/1320*140-2,run.y/770*80-2,5,5);
@@ -60,7 +68,7 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
  if(done)return;done=true;events.abort();world.scene.paused=true;
  s.hp=Math.max(1,Math.ceil(run.player.hp));if(won)s.gold+=run.gold-150;
  const fallen=run.allies.filter(a=>a.state==='dead').map(a=>a.id);
- setTimeout(()=>{world.game.destroy(true);finish(won,fallen,point);},0);
+ setTimeout(()=>{world.game.destroy(true);finish(won,fallen,point,earnedXp);},0);
  }
  let attackPointer:number|null=null;
  let guardPointer:number|null=null;

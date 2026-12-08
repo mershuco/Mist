@@ -1,3 +1,4 @@
+import type {Growth} from './growth.ts';
 import lore from './lore.json' with {type:'json'};
 export {lore};
 export const starters=['C01','C11','C21','C19','C09','C13'];
@@ -10,7 +11,7 @@ export const regions=[
 ];
 export const cid=(n:number)=>'C'+String(n).padStart(2,'0');
 export const character=(id:string)=>lore.chars.find(c=>c.id===id)!;
-export type State={version:1;fieldPosition?:{key:string;x:number;y:number};node:string;seed:number;hp:number;gold:number;power:number;party:string[];departed:string[];seen:string[];proof:number[];flags:string[];modules:string[];quests:Record<string,number>;awaken:Record<string,string>;region:number;site:string;boss:string;ending:number;company:string;losses:number};
+export type State={version:1;growth?:Growth;fieldPosition?:{key:string;x:number;y:number};node:string;seed:number;hp:number;gold:number;power:number;party:string[];departed:string[];seen:string[];proof:number[];flags:string[];modules:string[];quests:Record<string,number>;awaken:Record<string,string>;region:number;site:string;boss:string;ending:number;company:string;losses:number};
 export function fresh():State{return {version:1,node:'morning',seed:crypto.getRandomValues(new Uint32Array(1))[0],hp:200,gold:25,power:0,party:[],departed:[],seen:[],proof:[],flags:[],modules:[],quests:{},awaken:{},region:0,site:'',boss:'',ending:0,company:'변경 원정대',losses:0};}
 export const chapters=[['morning','tracks','bell','letter'],['trail','meeting','den','wolf','fire'],['roads','region','site','pact'],['witness'],['capital','lab','archives'],['queen'],['mirror','contract'],['lastfire'],['heart','modules','future','end']];
 export const chapter=(s:State)=>Math.max(0,chapters.findIndex(a=>a.includes(s.node)));
@@ -24,13 +25,4 @@ export function endings(s:State){
  const safe=mist==='clean', independent=life==='transfer', open=h('open'),free=memory==='free', supply=energy==='renew';
  const conditions=[h('crown')&&open&&h('rescue')&&safe,h('dissolve')&&open,h('iron'),h('council')&&open&&h('rescue'),h('roots')&&supply,h('souls')&&independent&&free&&!h('secular'),h('secular')&&independent,h('rights')&&life!=='seal'&&free,h('rights')&&independent&&free,free&&s.proof.includes(11),memory==='loop',h('trade')&&supply,!open&&safe,life==='seal'||mist==='seal',s.party.length===0&&s.departed.length>0,open&&free&&supply&&independent&&safe&&h('rights')];
  return conditions.flatMap((yes,i)=>yes?[i+1]:[]);
-}
-
-export function learnedTechniques(state: State): ('q' | 'e' | 'f' | 'r')[] {
-  const learned: ('q' | 'e' | 'f' | 'r')[] = [];
-  if (state.flags.some(flag => ['slain', 'banish', 'purify'].includes(flag))) learned.push('q');
-  if (regions.some(region => state.flags.includes(region.flag))) learned.push('e');
-  if (state.flags.includes('design') || state.flags.includes('covenant')) learned.push('f');
-  if (state.boss) learned.push('r');
-  return learned;
 }

@@ -15,8 +15,8 @@ type Fx = XY & {ttl:number; start:number; color:number; radius:number; angle?:nu
 type Missile = XY & {target:Foe; life:number; color:number; damage:number; splash:boolean};
 type Marker = (typeof points.village)[number] & {used?:boolean};
 export type FieldPoint=XY & {label:string;id:string;type:string};
-export type Encounter = { markers?:FieldPoint[];start?:XY; checkpoint?:(x:number,y:number)=>void; opponents:EnemyKind[]; title:string; objective?:string; tint?:number; final?:string; patterns?:Pattern[]; health?:number };
-type Hooks = {encounter?:Encounter;sync:()=>void;save:()=>void;notice:(message:string)=>void;result:(result:'lost'|'slain')=>void;interaction:(id:string)=>void};
+export type Encounter = { modifiers?:{damage:number;posture:number;stamina:number;mana:number;armor:number;technique:number}; markers?:FieldPoint[];start?:XY; checkpoint?:(x:number,y:number)=>void; opponents:EnemyKind[]; title:string; objective?:string; tint?:number; final?:string; patterns?:Pattern[]; health?:number };
+type Hooks = {encounter?:Encounter;experience?:(xp:number)=>void;sync:()=>void;save:()=>void;notice:(message:string)=>void;result:(result:'lost'|'slain')=>void;interaction:(id:string)=>void};
 const clamp=Phaser.Math.Clamp;
 const dist=(a:XY,b:XY)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angle=(a:XY,b:XY)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -190,9 +190,12 @@ export class World extends Phaser.Scene {
     const p=this.run.player, d=attacks[act], now=this.timeMs;
     if(now<this.busy||this.controls.guard||(this.cooldown[act]??0)>now)return;
     if(act==='r'&&p.ult<100){this.hooks.notice('궁극기가 아직 충전되지 않았습니다.');return;}
-    if(p.stamina<d.stamina||p.mana<d.mana){this.hooks.notice('스태미나 또는 마나가 부족합니다.');return;}
-    p.stamina-=d.stamina;
-    p.mana-=d.mana;
+    const modifiers=this.hooks.encounter?.modifiers;
+    const stamina=d.stamina?Math.max(1,d.stamina-(modifiers?.stamina??0)):0;
+    const mana=d.mana?Math.max(1,d.mana-(modifiers?.mana??0)):0;
+    if(p.stamina<stamina||p.mana<mana){this.hooks.notice('스태미나 또는 마나가 부족합니다.');return;}
+    p.stamina-=stamina;
+    p.mana-=mana;
     if(act==='r')p.ult=0;
     if(act==='dodge') {
       this.dash={until:now+370,safe:now+240,x:dx||dy?dx:Math.cos(this.person.facing),y:dx||dy?dy:Math.sin(this.person.facing)};
@@ -213,7 +216,9 @@ export class World extends Phaser.Scene {
     for(const e of this.foes){
       if(e.hp<=0||!within(this.person,e,facing,d.range+(e.kind==='argal'?16:0),d.arc))continue;
       const combo=act==='attack'? (this.combo-1)*4:0;
-      this.injure(e,d.damage+combo+(this.run.weapon==='blade'?9:0)+this.run.upgrade*4+p.mastery*3+(p.level-1)*3+(p.specialization==='검투사'?7:0),d.posture);
+      const modifiers=this.hooks.encounter?.modifiers;
+      const bonus=act==='attack'||act==='heavy'?modifiers?.damage:act==='r'?0:modifiers?.technique;
+      this.injure(e,d.damage+(bonus??0)+combo+(this.run.weapon==='blade'?9:0)+this.run.upgrade*4+p.mastery*3+(p.level-1)*3+(p.specialization==='검투사'?7:0),d.posture+(modifiers?.posture??0));
     }
   }
   private injure(e:Foe,damage:number,posture:number) {
@@ -228,9 +233,12 @@ export class World extends Phaser.Scene {
       if(this.target===e)this.target=null;
       if(e.summoned)return;
       this.run.defeated.push(e.id);
-      const level=this.run.player.level;
-      awardXp(this.run,d.xp);
-      if(this.run.player.level>level)this.hooks.notice('레벨 '+this.run.player.level+' · 성장 포인트 +1');
+      if(this.hooks.experience)this.hooks.experience(d.xp);
+      else {
+        const level=this.run.player.level;
+        awardXp(this.run,d.xp);
+        if(this.run.player.level>level)this.hooks.notice('레벨 '+this.run.player.level+' · 성장 포인트 +1');
+      }
       this.run.gold+=d.gold;
       if(e.kind==='guard'||e.kind==='knight')add(this.run,'iron',e.kind==='knight'?2:1);
       if(e.kind==='vine')add(this.run,'herb',1);
@@ -265,7 +273,7 @@ export class World extends Phaser.Scene {
         if(facing&&this.controls.guard) {
           if(p.stamina>=Math.ceil(damage*.55)){
             p.stamina-=Math.ceil(damage*.55);
-            damage=Math.round(damage*(p.specialization==='수호기사'?.13:.26));
+            damage=Math.max(0,Math.round(damage*(p.specialization==='수호기사'?.13:.26))-(this.hooks.encounter?.modifiers?.armor??0));
           } else {
             p.stamina=0;this.busy=now+700;this.hooks.notice('방어가 무너졌습니다.');
           }
