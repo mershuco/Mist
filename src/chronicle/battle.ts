@@ -2,7 +2,7 @@ import {drawPortrait} from '../art';
 import {makeGame,type Encounter} from '../world';
 import {GameInput,spaceKeys} from '../input';
 import {createRun,recruit,type Settings,consume} from '../run';
-import {type AreaId,type CompanionId,type Action} from '../content';
+import {companions,type AreaId,type CompanionId,type Action} from '../content';
 import type {State} from './story';
 
 export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,settings:Settings,finish:(won:boolean,fallen:string[],point?:string)=>void){
@@ -10,7 +10,7 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
  run.area=area;run.x=encounter.start?.x??545;run.y=encounter.start?.y??385;run.player.hp=s.hp;run.upgrade=s.power;
  for(const id of s.party){recruit(run,id as CompanionId);}
  const input=new GameInput(), events=new AbortController(),opts={signal:events.signal};
- root.innerHTML='<section class="chron-fight"><div class="chron-arena"></div><header><canvas class="knight-face" width="48" height="48"></canvas><div class="health-gauge"><b></b><label></label></div><strong></strong><span class="vitals"></span><meter class="enemy-meter" aria-label="적 잔여 체력" min="0" max="100" value="100"></meter></header><aside role="status"></aside><footer><div class="dpad">'+['↑','←','↓','→'].map((k,i)=>'<button data-dir="'+i+'">'+k+'</button>').join('')+'</div><div>'+[['attack','검격 J'],['guard','방패 K'],['dodge','회피 ␣'],['q','초승달 Q'],['f','화톳불 F'],['potion','물약 Z'],['interact','조사 G'],['pause','휴식 Ⅱ']].map(([a,b])=>'<button data-act="'+a+'">'+b+'</button>').join('')+'</div></footer></section>';
+ root.innerHTML='<section class="chron-fight"><div class="chron-arena"></div><header><canvas class="knight-face" width="48" height="48"></canvas><div class="health-gauge"><b></b><label></label></div><strong></strong><span class="vitals"></span><meter class="enemy-meter" aria-label="적 잔여 체력" min="0" max="100" value="100"></meter></header><aside role="status"></aside><footer><div class="dpad">'+['↑','←','↓','→'].map((k,i)=>'<button data-dir="'+i+'">'+k+'</button>').join('')+'</div><div class="combat-wheel">'+[['attack','검격','J','⚔'],['guard','방어','K','⛨'],['dodge','회피','␣','»'],['q','초승달','Q','☾'],['f','화톳불','F','✧'],['potion','물약','Z','✚'],['interact','조사','G','◇'],['pause','휴식','Ⅱ','Ⅱ']].map(([a,label,key,icon])=>'<button data-act="'+a+'" aria-label="'+label+' '+key+'" title="'+label+' '+key+'"><i aria-hidden="true">'+icon+'</i><small>'+label+'</small></button>').join('')+'</div></footer></section>';
  root.querySelector('strong')!.textContent=encounter.title;
  drawPortrait(root.querySelector<HTMLCanvasElement>('.knight-face')!.getContext('2d')!,'#73899b');
  const hpFill=root.querySelector<HTMLElement>('.health-gauge b')!,hpLabel=root.querySelector<HTMLElement>('.health-gauge label')!;
@@ -44,6 +44,11 @@ export function fight(root:HTMLElement,s:State,area:AreaId,encounter:Encounter,s
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(b.dataset.dir)input.keys.add(dirs[+b.dataset.dir]);else act(b.dataset.act!);};
  b.onpointerup=b.onpointercancel=()=>{if(b.dataset.dir)input.keys.delete(dirs[+b.dataset.dir]);if(b.dataset.act==='guard')input.guard=false;};
  });
+ if(s.party.length){
+ const rail=document.createElement('nav');rail.className='companion-rail';rail.ariaLabel='동료 궁극기';
+ s.party.forEach((id,index)=>{const ally=companions[id as CompanionId],button=document.createElement('button');button.textContent=ally.name;button.title=ally.ult+' · '+(index+1);button.setAttribute('aria-label',ally.name+' '+ally.ult);button.onclick=()=>{if(!world.scene.paused)world.scene.companionUltimate(index);};rail.append(button);});
+ root.querySelector('.chron-fight')!.append(rail);
+ }
  const canvas=root.querySelector('.chron-arena')!;
  canvas.addEventListener('pointerdown',e=>{const p=e as PointerEvent;world.scene.screenAim(p.clientX,p.clientY);if(p.button===2)input.guard=true;else input.press=performance.now();},opts);
  window.addEventListener('pointerup',()=>{input.release();input.guard=false;},opts);

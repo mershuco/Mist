@@ -235,8 +235,9 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  const area=(n==='region'||n==='site')?(['fort','forest','den','trade','sanctuary'] as AreaId[])[s.region]:fieldAreas[n];
  void roam(area,[n,n==='region'||n==='site'?s.region:'',n==='site'?s.site:''].join('-'),actions.slice());return;
  }
+ const speaker=cast.lineups.flatMap(sheet=>sheet.cast).find(person=>person.id===actor)?.name;
  const buttons=actions.map((a,i)=>'<button data-choice="'+i+'">'+esc(a.label)+'<span>›</span></button>').join('');
- root.innerHTML='<main class="chron"><div class="chron-scenery" style="background-image:url('+art+')"></div><header><button data-home>‹ 타이틀</button><span>'+esc(s.company)+'</span><button data-journal>원정 기록</button></header><section class="chron-layout"><div class="chron-figure">'+portrait(actor)+'</div><article><small>'+(ch?'제'+ch+'장':'프롤로그')+'　·　'+lore.chapters[ch]+'</small><h1>'+esc(scene)+'</h1><p class="chron-copy">'+esc(copy)+'</p>'+extra+'<nav>'+buttons+'</nav><footer>체력 '+s.hp+' / 200　·　'+s.gold+' G　·　동행 '+s.party.length+' / 5'+(storageError?'　·　저장 공간 사용 불가':'')+'</footer></article></section></main>';
+ root.innerHTML='<main class="chron '+(speaker?'conversation':'chron-reader')+'"><div class="chron-scenery" style="background-image:url('+art+')"></div><header><button data-home>‹ 타이틀</button><span>'+esc(s.company)+'</span><button data-journal>원정 기록</button></header><section class="chron-layout"><div class="chron-figure">'+portrait(actor)+'</div><article>'+(speaker?'<div class="speaker-seal">'+esc(speaker)+'</div>':'')+'<small>'+(ch?'제'+ch+'장':'프롤로그')+'　·　'+lore.chapters[ch]+'</small><h1'+(speaker===scene?' class="sr-only"':'')+'>'+esc(scene)+'</h1><p class="chron-copy">'+esc(copy)+'</p>'+extra+'<nav>'+buttons+'</nav><footer>체력 '+s.hp+' / 200　·　'+s.gold+' G　·　동행 '+s.party.length+' / 5'+(storageError?'　·　저장 공간 사용 불가':'')+'</footer></article></section></main>';
  root.querySelectorAll<HTMLElement>('[data-choice]').forEach((b,i)=>b.onclick=actions[i].fn);
  root.querySelector<HTMLElement>('[data-home]')!.onclick=()=>{save();exit();};root.querySelector<HTMLElement>('[data-journal]')!.onclick=()=>book('journal');
  }
