@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import glade from './assets/border-heath.png';
-import {areas, attacks, companions, enemies, points, zones, type Action, type EnemyKind} from './content.ts';
+import {areas, attacks, companions, enemies, points, zones, type Action, type EnemyKind, type CompanionId} from './content.ts';
 import {add, awardXp, randomSource, type Ally, type Run, type Settings} from './run.ts';
 import {drawProp, drawTerrain, type Block} from './art.ts';
 import type {GameInput} from './input.ts';
@@ -9,14 +9,15 @@ type XY = {x:number;y:number};
 type Actor = XY & {view:Phaser.GameObjects.Graphics; facing:number; flash:number};
 type Pattern = 'strike'|'charge'|'ring'|'howl';
 type Intent = {ends:number; x:number; y:number; angle:number; range:number; pattern:Pattern};
-type Foe = Actor & {id:string; kind:EnemyKind; hp:number; maxHp:number; posture:number; phase:number; stun:number; immune:number; next:number; attacks:number; intent?:Intent; summoned?:boolean};
-type Friend = Actor & {member:Ally;next:number};
+type Foe = Actor & {id:string; kind:EnemyKind; hp:number; maxHp:number; posture:number; phase:number; stun:number; immune:number; next:number; attacks:number; intent?:Intent; summoned?:boolean;imbued?:{mage:Friend;until:number};breakFrom?:Friend; exposed?:{owner:Friend;until:number}};
+type Friend = Actor & {member:Ally;next:number;dodgeUntil:number;blockUntil:number};
 type Fx = XY & {ttl:number; start:number; color:number; radius:number; angle?:number; arc?:number};
-type Missile = XY & {target:Foe; life:number; color:number; damage:number; splash:boolean};
+type Missile = XY & {target:Foe; life:number; color:number; damage:number; splash:boolean;owner?:Friend};
 type Marker = (typeof points.village)[number] & {used?:boolean};
 export type FieldPoint=XY & {label:string;id:string;type:string};
-export type Encounter = { modifiers?:{damage:number;posture:number;stamina:number;mana:number;armor:number;technique:number}; markers?:FieldPoint[];start?:XY; checkpoint?:(x:number,y:number)=>void; opponents:EnemyKind[]; title:string; objective?:string; tint?:number; final?:string; patterns?:Pattern[]; health?:number };
-type Hooks = {encounter?:Encounter;experience?:(xp:number)=>void;sync:()=>void;save:()=>void;notice:(message:string)=>void;result:(result:'lost'|'slain')=>void;interaction:(id:string)=>void};
+export type PartyCombat={bond:number; links:number; rescues:number; ward:number; heroWard?:number; linkBoost?:number; chargeBoost?:number; overflow?:boolean; pair:(first:string,second:string)=>number; credit?:(id:string,kind:'damage'|'healing'|'protection',amount:number)=>void};
+export type Encounter = { guest?:CompanionId; rewardKey?:string; persist?:()=>void; party?:PartyCombat; damageScale?:number; positions?:XY[]; modifiers?:{damage:number;posture:number;stamina:number;mana:number;armor:number;technique:number;parry?:number}; markers?:FieldPoint[];start?:XY; checkpoint?:(x:number,y:number)=>void; opponents:EnemyKind[]; title:string; objective?:string; tint?:number; final?:string; patterns?:Pattern[]; health?:number };
+type Hooks = {encounter?:Encounter;experience?:(xp:number,id:string)=>void;sync:()=>void;save:()=>void;notice:(message:string)=>void;result:(result:'lost'|'slain')=>void;interaction:(id:string)=>void};
 const clamp=Phaser.Math.Clamp;
 const dist=(a:XY,b:XY)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angle=(a:XY,b:XY)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -30,6 +31,7 @@ export class World extends Phaser.Scene {
   private markers:Marker[]=[];
   private foes:Foe[]=[];
   private friends:Friend[]=[];
+  private guest?:Ally;
   private projectiles:Missile[]=[];
   private fx:Fx[]=[];
   private blocks:Block[]=[];
@@ -45,6 +47,8 @@ export class World extends Phaser.Scene {
   private hit?:{at:number;act:Action;facing:number};
   private cooldown:Partial<Record<Action,number>>={};
   private shield=0;
+  private rescue?:{friend:Friend;elapsed:number};
+  private linkReady=0;
   paused=false;
 
   constructor(readonly run:Run,private controls:GameInput,private settings:Settings,private hooks:Hooks) {super('World');}
@@ -71,7 +75,8 @@ export class World extends Phaser.Scene {
     this.effects=this.add.graphics().setDepth(950);
     this.labels=this.add.graphics().setDepth(960);
     const p=this.run;
-    this.person={x:p.x,y:p.y,facing:0,view:this.add.graphics(),flash:0};
+    const startingPoint=this.hooks.encounter?.positions?this.freeSpot(p):p;
+    this.person={x:startingPoint.x,y:startingPoint.y,facing:0,view:this.add.graphics(),flash:0};
     this.markers=points[p.area].map(m=>({...m}));
     this.markers.push({id:'gate',x:1129,y:391,label:'이동 경로',type:'exit'});
     const r=randomSource(this.run.seed ^ this.run.area.charCodeAt(0)*37);
@@ -81,8 +86,15 @@ export class World extends Phaser.Scene {
     const pack=this.hooks.encounter?.opponents.map((kind,i)=>({kind,x:610+i*43,y:385+(i%3-1)*36}))??zones[p.area];
     pack.forEach((s,i)=>{
       const id=p.area+'-'+i;
-      if(!p.defeated.includes(id)) this.spawn(s.kind,id,s.x+(r()-.5)*37,s.y+(r()-.5)*34);
+      if(p.defeated.includes(id))return;
+      const point=this.hooks.encounter?.positions?.[i]??{x:s.x+(r()-.5)*37,y:s.y+(r()-.5)*34};
+      const spawn=this.hooks.encounter?.positions?this.freeSpot(point):point;
+      this.spawn(s.kind,id,spawn.x,spawn.y);
     });
+    const guest=this.hooks.encounter?.guest;
+    if(guest&&p.allies.length<5&&!p.allies.some(member=>member.id===guest)){
+      this.guest={id:guest,hp:companions[guest].hp,trust:20,ult:0,state:'active',down:0};
+    }
     this.updateFriends();
     this.cameras.main.setBounds(0,0,WORLD_W,WORLD_H);
     this.positionCamera(true);
@@ -100,9 +112,12 @@ export class World extends Phaser.Scene {
     return this.cameras.main.getWorldPoint(cx,cy);
   }
   private updateFriends() {
-    for(const member of this.run.allies) {
+    const members=this.guest?[...this.run.allies,this.guest]:this.run.allies;
+    for(const member of members) {
       if(!this.friends.some(friend=>friend.member===member)) {
-        this.friends.push({member,x:this.person.x-35,y:this.person.y+36,facing:0,next:0,view:this.add.graphics(),flash:0});
+        const index=this.friends.length;
+        const spawn=this.hooks.encounter?.party?this.freeSpot({x:this.person.x-37-index*16,y:this.person.y+(-1)**index*32}):{x:this.person.x-35,y:this.person.y+36};
+        this.friends.push({member,...spawn,facing:0,next:0,dodgeUntil:0,blockUntil:0,view:this.add.graphics(),flash:0});
       }
     }
   }
@@ -116,6 +131,51 @@ export class World extends Phaser.Scene {
     if(m.id in companions)return !this.run.allies.some(a=>a.id===m.id);
     return !this.run.flags.includes(m.id==='herb'?this.run.area+'-herb':m.id);
   }
+  memberMax(member:Ally){return member.maxHp??companions[member.id].hp;}
+  getRescueProgress(){return Math.min(100,Math.floor((this.rescue?.elapsed??0)/30));}
+  setTactic(tactic:Run['tactic']){
+    this.run.tactic=tactic;
+    if(tactic==='focus'&&!this.target?.hp)this.target=this.closest(this.person,400)??null;
+  }
+  private addBond(amount:number){
+    const party=this.hooks.encounter?.party;
+    if(party&&this.friends.some(f=>f.member.state==='active'))party.bond=Math.min(100,party.bond+amount);
+  }
+  partyFinish(){
+    const party=this.hooks.encounter?.party;
+    const active=this.friends.filter(f=>f.member.state==='active');
+    const nearby=this.foes.filter(e=>e.hp>0&&dist(e,this.person)<210);
+    if(!party||party.bond<100||!active.length||!nearby.length)return false;
+    party.bond=0;
+    const supporting=active.filter(f=>['guard','healer'].includes(companions[f.member.id].style)).length;
+    if(supporting)this.shield=this.timeMs+5000;
+    if(active.some(f=>companions[f.member.id].style==='healer')){
+      this.run.player.hp=Math.min(this.run.player.maxHp,this.run.player.hp+30);
+    }
+    this.fx.push({...this.person,ttl:490,start:490,color:0xe9d8a1,radius:210});
+    this.hooks.notice(supporting>=active.length/2?'최후의 결속 · 함께 세운 방패':'최후의 결속 · 안개를 가르는 일격');
+    for(const foe of nearby)this.injure(foe,28+active.length*13-supporting*4,75);
+    return true;
+  }
+  private rescueTick(dt:number){
+    const party=this.hooks.encounter?.party;
+    if(!party)return;
+    const friend=this.friends.find(f=>f.member.state==='down'&&(f.member.rescues??0)<2&&dist(f,this.person)<=82);
+    if(!this.controls.rescue||!friend||this.timeMs<this.dash.until||this.timeMs<this.busy){
+      this.rescue=undefined;return;
+    }
+    if(this.rescue?.friend!==friend)this.rescue={friend,elapsed:0};
+    this.rescue.elapsed+=dt*1000;
+    if(this.rescue.elapsed<3000)return;
+    friend.member.hp=Math.ceil(this.memberMax(friend.member)*.25);
+    friend.member.state='active';
+    friend.member.down=0;
+    friend.member.rescues=(friend.member.rescues??0)+1;
+    party.rescues++;
+    this.addBond(10);
+    this.rescue=undefined;
+    this.hooks.notice(companions[friend.member.id].name+' 구조 완료');
+  }
   getNearby() {
     if (!this.person) return undefined;
     const rescue=this.friends.find(f=>f.member.state==='down'&&dist(f,this.person)<=82);
@@ -127,6 +187,10 @@ export class World extends Phaser.Scene {
     if(!near) {this.hooks.notice('표식에 가까이 다가가세요.');return;}
     if(near.id.startsWith('rescue:')){
       const friend=this.friends.find(f=>near.id==='rescue:'+f.member.id);
+      if(this.hooks.encounter?.party){
+        this.hooks.notice((friend?.member.rescues??0)>=2?'이 지역의 구조 횟수를 모두 사용했습니다.':'F 또는 조사 버튼을 3초간 누르세요.');
+        return;
+      }
       if(!friend||this.foes.some(f=>f.hp>0&&dist(friend,f)<75)){
         this.hooks.notice('곁에 있는 적을 먼저 물리치세요.');
         return;
@@ -150,29 +214,60 @@ export class World extends Phaser.Scene {
     if(this.target) this.hooks.notice(enemies[this.target.kind].name+' 지정');
   }
   companionUltimate(index:number) {
-    const f=this.friends[index];
-    if(!f||f.member.state!=='active'||f.member.ult<100)return;
+    const f=index<this.run.allies.length?this.friends[index]:undefined;
+    if(!f||f.member.state!=='active'){this.hooks.notice('지휘할 수 있는 동료가 없습니다.');return;}
+    if(f.member.ult<100){this.hooks.notice(companions[f.member.id].name+' · 지휘 준비 중');return;}
     const data=companions[f.member.id];
-    if(data.style==='archer'&&!this.closest(f,350))return;
-    if(data.style==='mage'&&!this.closest(f,250))return;
+    const range=data.style==='mage'?250:data.style==='melee'||data.style==='special'?150:350;
+    if(data.style!=='guard'&&data.style!=='healer'&&!this.closest(f,range)){
+      this.hooks.notice('지휘 기술이 닿을 적이 없습니다.');return;
+    }
+    if(data.style==='healer'&&this.run.player.hp===this.run.player.maxHp&&!this.run.player.corruption&&
+      !this.friends.some(ally=>ally.member.state==='active'&&ally.member.hp<this.memberMax(ally.member))){
+      this.hooks.notice('회복이 필요한 파티원이 없습니다.');return;
+    }
     f.member.ult=0;
     this.hooks.notice(data.ult);
     this.fx.push({...f,ttl:400,start:400,color:data.color,radius:135});
     if(data.style==='guard') {
       this.shield=this.timeMs+5500;
-      this.foes.filter(e=>e.hp>0&&dist(f,e)<144).forEach(e=>this.injure(e,25,42));
+      this.foes.filter(e=>e.hp>0&&dist(f,e)<144).forEach(e=>this.injure(e,25,42,f));
     } else if(data.style==='healer') {
-      this.run.player.hp=Math.min(this.run.player.maxHp,this.run.player.hp+60);
+      this.healPlayer(f,60);
       this.run.player.corruption=Math.max(0,this.run.player.corruption-25);
-      this.friends.forEach(a=>{if(a.member.state==='active')a.member.hp=Math.min(companions[a.member.id].hp,a.member.hp+45);});
+      for(const ally of this.friends)if(ally.member.state==='active')this.healFriend(f,ally,45);
+    } else if(data.style==='melee'||data.style==='special'){
+      const enemy=this.closest(f,range)!;
+      this.injure(enemy,data.style==='melee'?64:50,data.style==='melee'?60:30,f);
+      if(data.style==='special'&&enemy.hp>0)enemy.exposed={owner:f,until:this.timeMs+3500};
     } else {
-      const center=this.closest(f,350)!;
-      this.foes.filter(e=>e.hp>0&&dist(center,e)<(data.style==='mage'?146:100)).forEach(e=>this.injure(e,data.style==='mage'?64:52,30));
+      const center=this.closest(f,range)!;
+      this.foes.filter(e=>e.hp>0&&dist(center,e)<(data.style==='mage'?146:100)).forEach(e=>this.injure(e,data.style==='mage'?64:52,30,f));
     }
     this.hooks.sync();
   }
   private closest(origin:XY,range:number) {
     return this.foes.filter(e=>e.hp>0&&dist(e,origin)<range).sort((a,b)=>dist(a,origin)-dist(b,origin))[0];
+  }
+  private blocked(point:XY){
+    return this.blocks.some(b=>point.x>=b.x-6&&point.x<=b.x+b.w+6&&point.y>=b.y-3&&point.y<=b.y+b.h+3);
+  }
+  private freeSpot(point:XY){
+    for(let radius=0;radius<=144;radius+=24){
+      for(let spoke=0;spoke<8;spoke++){
+        const angle=spoke*Math.PI/4;
+        const p={x:point.x+Math.cos(angle)*radius,y:point.y+Math.sin(angle)*radius};
+        if(!this.blocked(p)&&p.x>=52&&p.x<=1268&&p.y>=52&&p.y<=718)return p;
+      }
+    }
+    return {x:960,y:385};
+  }
+  private clearShot(a:XY,b:XY){
+    const segments=Math.ceil(dist(a,b)/12);
+    for(let i=1;i<segments;i++){
+      if(this.blocked({x:a.x+(b.x-a.x)*i/segments,y:a.y+(b.y-a.y)*i/segments}))return false;
+    }
+    return true;
   }
   private move(actor:Actor,x:number,y:number,isActor=true) {
     const nextX=clamp(actor.x+x,48,WORLD_W-48);
@@ -184,7 +279,12 @@ export class World extends Phaser.Scene {
     if(dist(actor,goal)<1)return;
     actor.facing=angle(actor,goal);
     const step=Math.min(speed*dt,dist(actor,goal))*(reverse?-1:1);
-    this.move(actor,Math.cos(actor.facing)*step,Math.sin(actor.facing)*step,actor===this.person);
+    const collision=actor===this.person||Boolean(this.hooks.encounter?.party&&'member' in actor)||Boolean(this.hooks.encounter?.positions);
+    const origin={x:actor.x,y:actor.y};
+    for(const turn of (collision&&actor!==this.person?[0,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2]:[0])){
+      this.move(actor,Math.cos(actor.facing+turn)*step,Math.sin(actor.facing+turn)*step,collision);
+      if(dist(origin,actor)>Math.abs(step)*.25)break;
+    }
   }
   private perform(act:Action,dx:number,dy:number) {
     const p=this.run.player, d=attacks[act], now=this.timeMs;
@@ -221,10 +321,11 @@ export class World extends Phaser.Scene {
       this.injure(e,d.damage+(bonus??0)+combo+(this.run.weapon==='blade'?9:0)+this.run.upgrade*4+p.mastery*3+(p.level-1)*3+(p.specialization==='검투사'?7:0),d.posture+(modifiers?.posture??0));
     }
   }
-  private injure(e:Foe,damage:number,posture:number) {
+  private injure(e:Foe,damage:number,posture:number,source?:Friend) {
     if(e.hp<=0||this.run.result)return;
     const d=enemies[e.kind];
     const amount=Math.round(damage*100/(100+d.armor)*(e.stun>this.timeMs?1.28:1));
+    this.hooks.encounter?.party?.credit?.(source?.member.id??'P00','damage',Math.min(e.hp,amount));
     e.hp=Math.max(0,e.hp-amount);
     e.flash=this.timeMs+150;
     this.run.player.ult=Math.min(100,this.run.player.ult+Math.max(4,amount*.42));
@@ -233,7 +334,7 @@ export class World extends Phaser.Scene {
       if(this.target===e)this.target=null;
       if(e.summoned)return;
       this.run.defeated.push(e.id);
-      if(this.hooks.experience)this.hooks.experience(d.xp);
+      if(this.hooks.experience)this.hooks.experience(d.xp,e.id);
       else {
         const level=this.run.player.level;
         awardXp(this.run,d.xp);
@@ -242,7 +343,7 @@ export class World extends Phaser.Scene {
       this.run.gold+=d.gold;
       if(e.kind==='guard'||e.kind==='knight')add(this.run,'iron',e.kind==='knight'?2:1);
       if(e.kind==='vine')add(this.run,'herb',1);
-      if(this.hooks.encounter ? this.foes.every(f=>f.hp<=0||f.summoned) : e.kind==='argal')this.hooks.result('slain');
+      if(!this.hooks.encounter&&e.kind==='argal')this.hooks.result('slain');
       else this.hooks.save();
       return;
     }
@@ -261,11 +362,14 @@ export class World extends Phaser.Scene {
       return within(t,a,t.angle,t.range,.95)||dist(a,t)<24;
     };
     const p=this.run.player, now=this.timeMs;
-    let damage=enemies[e.kind].damage+(e.phase-1)*4;
+    let damage=Math.round((enemies[e.kind].damage+(e.phase-1)*4)*(this.hooks.encounter?.damageScale??1));
     if(t.pattern==='ring')damage+=7;
+    const baseDamage=damage;
     if(hit(this.person)&&now>=this.dash.safe&&t.pattern!=='howl') {
       const facing=within(this.person,t,this.person.facing,600,1.35);
       if(facing&&this.controls.guard&&t.pattern==='strike'&&now-this.guardStart<=this.settings.parryWindow) {
+        this.addBond(2);
+        p.stamina=Math.min(100,p.stamina+(this.hooks.encounter?.modifiers?.parry??0));
         this.injure(e,14,82);
         this.hooks.notice('패링 · 적의 자세를 무너뜨렸습니다.');
         this.fx.push({x:this.person.x,y:this.person.y,ttl:270,start:270,color:0xb3e2d1,radius:65});
@@ -279,6 +383,15 @@ export class World extends Phaser.Scene {
           }
         }
         if(now<this.shield)damage=Math.ceil(damage*.43);
+        damage=Math.ceil(damage*(1-(this.hooks.encounter?.party?.heroWard??0)));
+        const protector=this.friends.find(f=>f.member.state==='active'&&f.blockUntil>now&&dist(f,this.person)<80);
+        if(protector&&damage>0){
+          const reduced=Math.floor(damage*.35);
+          damage-=reduced;
+          this.hooks.encounter?.party?.credit?.(protector.member.id,'protection',reduced);
+          this.addBond(3);
+        }
+        if(damage>0&&this.rescue){this.controls.rescue=false;this.rescue=undefined;}
         if(p.corruption>=70)damage=Math.ceil(damage*1.18);
         p.hp=Math.max(0,p.hp-damage);
         this.person.flash=now+220;
@@ -287,11 +400,11 @@ export class World extends Phaser.Scene {
       }
     }
     if(t.pattern!=='howl')for(const f of this.friends){
-      if(f.member.state==='active'&&hit(f)){
+      if(f.member.state==='active'&&hit(f)&&now>=f.dodgeUntil){
         const blocks=companions[f.member.id].style==='guard'||now<this.shield;
-        f.member.hp=Math.max(0,f.member.hp-Math.ceil(damage*(blocks?.55:.83)));
+        f.member.hp=Math.max(0,f.member.hp-Math.ceil(baseDamage*(blocks?.55:.83)*(1-(this.hooks.encounter?.party?.ward??0))));
         f.flash=now+170;
-        if(!f.member.hp){f.member.state='down';f.member.down=22000;this.hooks.notice(companions[f.member.id].name+' 전투 불능');this.hooks.save();}
+        if(!f.member.hp){f.member.state='down';f.member.down=this.hooks.encounter?.party?20000:22000;this.hooks.notice(companions[f.member.id].name+' 전투 불능');this.hooks.save();}
       }
     }
   }
@@ -335,24 +448,66 @@ export class World extends Phaser.Scene {
       e.attacks++;
     }
   }
+  private healPlayer(healer:Friend,amount:number){
+    const p=this.run.player;
+    const healed=Math.min(amount,p.maxHp-p.hp);
+    p.hp+=healed;
+    if(healed<amount&&this.hooks.encounter?.party?.overflow)this.shield=Math.max(this.shield,this.timeMs+3000);
+    this.hooks.encounter?.party?.credit?.(healer.member.id,'healing',healed);
+  }
+  private healFriend(healer:Friend,target:Friend,amount:number){
+    const healed=Math.min(amount,this.memberMax(target.member)-target.member.hp);
+    target.member.hp+=healed;
+    this.hooks.encounter?.party?.credit?.(healer.member.id,'healing',healed);
+  }
   private friendTick(f:Friend,i:number,dt:number) {
     const a=f.member,c=companions[a.id],now=this.timeMs;
     if(a.state==='dead')return;
     if(a.state==='down'){
       a.down=Math.max(0,a.down-dt*1000);
-      if(a.down===0){a.state='dead';this.hooks.notice(c.name+'이(가) 원정에서 숨을 거두었습니다.');this.hooks.save();}
+      if(a.down===0){a.state='dead';this.hooks.notice(c.name+(this.hooks.encounter?.party?' · 부상으로 원정 이탈':'이(가) 원정에서 숨을 거두었습니다.'));this.hooks.save();}
       return;
     }
-    a.ult=Math.min(100,a.ult+dt*6);
+    const party=this.hooks.encounter?.party;
+    if(!party||this.foes.some(e=>e.hp>0))a.ult=Math.min(100,a.ult+dt*6*(party?.chargeBoost??1));
+    if(party){
+      const danger=this.foes.find(e=>e.intent&&e.intent.ends-now<enemies[e.kind].windup-(160+i*32)&&
+        (e.intent.pattern==='ring'?dist(e.intent,f)<e.intent.range:
+         e.intent.pattern!=='howl'&&within(e.intent,f,e.intent.angle,e.intent.range,e.intent.pattern==='charge'?.35:1)));
+      if(danger?.intent){
+        if(c.style==='guard'){
+          f.blockUntil=danger.intent.ends+120;
+          if(dist(f,this.person)>46)this.pursue(f,this.person,190,dt);
+        }else{
+          if(f.dodgeUntil<=now&&f.next<=now){
+            f.dodgeUntil=now+230;
+            f.next=now+1150;
+          }
+          this.pursue(f,danger,210,dt,true);
+        }
+        return;
+      }
+    }
     const p=this.person;
     const tactic=this.run.tactic;
-    const follow={x:p.x-45-Math.floor(i/2)*29,y:p.y+(-1)**i*(tactic==='spread'?99:43)};
+    const offset=c.style==='guard'&&tactic!=='retreat'?32:-44;
+    const follow={x:p.x+offset-Math.floor(i/2)*29,y:p.y+(-1)**i*(tactic==='spread'?99:43)};
     const focus=this.target?.hp?this.target:this.closest(p,350);
     const goal=tactic==='focus'?focus:this.closest(f,241)??focus;
-    if(c.style==='healer'&&f.next<=now&&dist(f,p)<220&&this.run.player.hp<this.run.player.maxHp*.77){
-      this.run.player.hp=Math.min(this.run.player.maxHp,this.run.player.hp+24);
+    if(party&&c.style==='healer'&&goal&&f.next<=now){
+      const injured=this.friends.filter(ally=>ally!==f&&ally.member.state==='active'&&dist(f,ally)<200)
+        .sort((first,second)=>first.member.hp/this.memberMax(first.member)-second.member.hp/this.memberMax(second.member))[0];
+      if(injured&&injured.member.hp<this.memberMax(injured.member)*.62){
+        this.healFriend(f,injured,26);
+        f.next=now+4200;this.addBond(3);
+        this.fx.push({...injured,ttl:350,start:350,color:c.color,radius:45});
+        return;
+      }
+    }
+    if((!party||goal)&&c.style==='healer'&&f.next<=now&&dist(f,p)<220&&this.run.player.hp<this.run.player.maxHp*.77){
+      this.healPlayer(f,24);
       this.fx.push({x:p.x,y:p.y,ttl:450,start:450,color:c.color,radius:43});
-      f.next=now+3500;
+      f.next=now+3500;this.addBond(3);
       return;
     }
     if(!goal||dist(f,p)>252||tactic==='retreat'||tactic==='rally'){
@@ -363,19 +518,43 @@ export class World extends Phaser.Scene {
       this.pursue(f,goal,170,dt,true);
       return;
     }
-    const range=c.style==='guard'?66:c.style==='mage'?150:189;
+    const melee=c.style==='guard'||c.style==='melee'||c.style==='special';
+    const range=c.style==='guard'?66:melee?61:c.style==='mage'?150:189;
     const gap=dist(f,goal);
     if(tactic==='guard'&&dist(p,goal)>130){if(dist(f,follow)>14)this.pursue(f,follow,146,dt);return;}
-    if(gap>range)this.pursue(f,tactic==='spread'?{x:goal.x,y:goal.y+(-1)**i*85}:goal,148,dt);
-    else if(c.style!=='guard'&&gap<87)this.pursue(f,goal,138,dt,true);
+    if(gap>range){
+      const flank=c.style==='special'&&gap<160?52:tactic==='spread'?52:0;
+      this.pursue(f,{x:goal.x,y:goal.y+(-1)**i*flank},c.style==='special'?168:148,dt);
+    }else if(!melee&&party&&!this.clearShot(f,goal)){
+      const flank={x:f.x+Math.cos(f.facing+Math.PI/2)*65,y:f.y+Math.sin(f.facing+Math.PI/2)*65};
+      this.pursue(f,flank,155,dt);
+      return;
+    }else if(!melee&&gap<87)this.pursue(f,goal,138,dt,true);
     if(gap<=range+12&&f.next<=now){
       f.next=now+(c.style==='mage'?1290:c.style==='healer'?1750:930);
       f.facing=angle(f,goal);
-      if(c.style==='guard'){
-        this.injure(goal,17,19);
+      if(melee){
+        const previous=goal.stun;
+        this.injure(goal,c.style==='melee'?23:17,c.style==='guard'?23:14,f);
+        if(c.style==='special'&&goal.hp>0)goal.exposed={owner:f,until:now+2000};
+        if(goal.hp>0&&goal.breakFrom&&goal.breakFrom!==f&&goal.stun>now){
+          this.comboStrike(goal,goal.breakFrom,f,'협동 돌진',24);goal.breakFrom=undefined;
+        }
+        if(goal.hp>0&&goal.stun>previous&&c.style==='guard')goal.breakFrom=f;
         this.fx.push({x:f.x,y:f.y,ttl:180,start:180,color:c.color,radius:63,angle:f.facing,arc:1.1});
-      } else this.projectiles.push({x:f.x,y:f.y-8,target:goal,life:900,color:c.color,damage:c.style==='mage'?20:c.style==='archer'?19:10,splash:c.style==='mage'});
+      } else if(!party||this.clearShot(f,goal))this.projectiles.push({owner:f,x:f.x,y:f.y-8,target:goal,life:900,color:c.color,damage:c.style==='mage'?20:c.style==='archer'?19:10,splash:c.style==='mage'});
     }
+  }
+  private comboStrike(enemy:Foe,first:Friend,second:Friend,label:string,damage:number){
+    const party=this.hooks.encounter?.party;
+    if(!party||this.linkReady>this.timeMs||first.member.state!=='active'||second.member.state!=='active')return;
+    this.linkReady=this.timeMs+2400;
+    party.links++;
+    const bond=party.pair(first.member.id,second.member.id);
+    this.addBond(bond>=60?8:5);
+    this.hooks.notice(companions[first.member.id].name+' · '+companions[second.member.id].name+' / '+label);
+    this.fx.push({...enemy,ttl:390,start:390,color:0xc7acf6,radius:75});
+    this.injure(enemy,(damage+(bond>=60?8:0))*(party.linkBoost??1),30,second);
   }
   update(_time:number,delta:number) {
     if(this.paused||this.run.result||!this.person)return;
@@ -401,21 +580,41 @@ export class World extends Phaser.Scene {
     p.mana=Math.min(60,p.mana+(threat?.85:3.7)*dt);
     p.corruption=clamp(p.corruption+(areas[this.run.area].mist>50?(threat?.47:.16):-.29)*dt,0,100);
     this.run.x=hero.x;this.run.y=hero.y;
+    this.rescueTick(dt);
     this.resolveHit();
-    for(const e of [...this.foes]) {if(this.run.result)break;this.enemyTick(e,dt);}
+    const remaining=this.foes.some(e=>e.hp>0&&!e.summoned);
+    for(const e of [...this.foes]){
+      if(this.run.result)break;
+      if(!remaining&&e.summoned)e.hp=0;
+      else this.enemyTick(e,dt);
+    }
     if(this.run.result)return;
     for(let i=0;i<this.friends.length;i++)this.friendTick(this.friends[i],i,dt);
     for(const m of this.projectiles){
       m.life-=dt*1000;
       if(m.life<=0||m.target.hp<=0){m.life=0;continue;}
+      if(this.hooks.encounter?.party&&this.blocked(m)){m.life=0;continue;}
       if(dist(m,m.target)<16){
-        this.injure(m.target,m.damage,7);
-        if(m.splash)this.foes.filter(e=>e!==m.target&&e.hp>0&&dist(m,e)<60).forEach(e=>this.injure(e,11,5));
+        if(m.splash&&m.owner)m.target.imbued={mage:m.owner,until:this.timeMs+2200};
+        const imbuement=m.target.imbued;
+        if(m.owner&&companions[m.owner.member.id].style==='archer'&&imbuement&&imbuement.until>this.timeMs){
+          this.comboStrike(m.target,imbuement.mage,m.owner,'원소 관통',28);m.target.imbued=undefined;
+        }
+        const exposed=m.target.exposed;
+        if(m.owner&&companions[m.owner.member.id].style==='archer'&&exposed&&exposed.until>this.timeMs){
+          this.comboStrike(m.target,exposed.owner,m.owner,'표식 집중 사격',26);m.target.exposed=undefined;
+        }
+        this.injure(m.target,m.damage,7,m.owner);
+        if(m.splash)this.foes.filter(e=>e!==m.target&&e.hp>0&&dist(m,e)<60).forEach(e=>this.injure(e,11,5,m.owner));
         this.fx.push({x:m.x,y:m.y,ttl:190,start:190,color:m.color,radius:m.splash?43:19});
         m.life=0;
       } else {
         const a=angle(m,m.target);m.x+=Math.cos(a)*370*dt;m.y+=Math.sin(a)*370*dt;
       }
+    }
+    if(this.hooks.encounter?.opponents.length&&this.foes.every(foe=>foe.hp<=0||foe.summoned)&&!this.friends.some(f=>f.member.state==='down')){
+      this.hooks.result('slain');
+      return;
     }
     this.projectiles=this.projectiles.filter(m=>m.life>0);
     this.fx=this.fx.filter(v=>(v.ttl-=dt*1000)>0);

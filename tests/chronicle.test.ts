@@ -43,6 +43,91 @@ test('성장 카드는 원정마다 한 길을 선택하고 보상을 한 번만
  assert.equal(takeGrowth(restored,'blade'),false);
  assert.equal(takeGrowth(restored,offers[0].id),true);
  assert.deepEqual(growthOffers(restored),[]);
- assert.notDeepEqual(combatGrowth(restored).modifiers,combatGrowth(state).modifiers);
+ assert.deepEqual(restored.growth.rewards,[offers[0].id]);
  assert.deepEqual(combatGrowth(fresh()).actions,[]);
+});
+
+test('권역별 분기 시드 1280개에서 모든 방이 연결되고 정비 경로를 거쳐 봉쇄선에 도달한다',async()=>{
+ const {buildRoute,enterRoom,clearRoom}=await import('../src/chronicle/expedition.ts');
+ const {validRoute}=await import('../src/chronicle/persistence.ts');
+ for(let seed=0;seed<256;seed++)for(let region=0;region<5;region++){
+   const route=buildRoute(seed,region);
+   assert.ok(validRoute(route));
+   assert.deepEqual(route,buildRoute(seed,region));
+   const rooms=new Map(route.rooms.map(room=>[room.id,room]));
+   const reached=new Set<string>();
+   const visit=(id:string)=>{
+     if(reached.has(id))return;
+     reached.add(id);
+     const from=rooms.get(id)!;
+     for(const link of from.links){
+       const to=rooms.get(link)!;
+       assert.equal(to.depth,from.depth+1);
+       assert.ok(from.kind!=='elite'||to.kind!=='elite');
+       if(to.kind==='boss')assert.equal(from.kind,'rest');
+       visit(link);
+     }
+   };
+   visit(route.current);
+   assert.equal(reached.size,route.rooms.length);
+   while(!route.completed){
+     const next=rooms.get(route.current)!.links[0];
+     assert.ok(enterRoom(route,next));
+     assert.equal(enterRoom(route,next),false);
+     assert.ok(clearRoom(route,next));
+     assert.equal(clearRoom(route,next),false);
+   }
+ }
+ assert.notDeepEqual(buildRoute(45,0).rooms,buildRoute(46,0).rooms);
+});
+
+test('동일 원정 보상은 한 번만 받고 시작 특성은 같은 시드에서 재현된다',async()=>{
+ const {newLegacy,recordExpedition,pairKey}=await import('../src/chronicle/party.ts');
+ const {traitOffers,applyTrait}=await import('../src/chronicle/growth.ts');
+ const profile=newLegacy();
+ assert.ok(recordExpedition(profile,'first/result',['C01','C21'],2,3));
+ assert.equal(recordExpedition(profile,'first/result',['C01','C21'],2,3),false);
+ assert.equal(profile.shards,3);
+ assert.ok(profile.unlocked);
+ assert.equal(profile.pairs[pairKey('C21','C01')],4);
+ const s=fresh();
+ const choices=traitOffers(s.seed);
+ assert.equal(new Set(choices).size,3);
+ assert.deepEqual(choices,traitOffers(s.seed));
+ assert.ok(applyTrait(s,choices[0]));
+ assert.equal(applyTrait(s,choices[1]),false);
+});
+
+test('장편 원정은 손상된 현재 저장에서 이전 정상 체크포인트로 복구한다',async()=>{
+ const {validChronicle,readCheckpoint,writeCheckpoint}=await import('../src/chronicle/persistence.ts');
+ const map=new Map<string,string>();
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(id:string)=>map.get(id)??null,setItem:(id:string,value:string)=>map.set(id,value)}});
+ try{
+   const state=fresh();
+   writeCheckpoint('test',state,validChronicle);
+   state.hp=100;
+   writeCheckpoint('test',state,validChronicle);
+   map.set('test',JSON.stringify({...state,party:['unknown']}));
+   assert.equal(readCheckpoint('test',validChronicle)?.hp,200);
+   assert.ok(validChronicle(fresh()));
+ }finally{
+   if(previous)Object.defineProperty(globalThis,'localStorage',previous);
+   else Reflect.deleteProperty(globalThis,'localStorage');
+ }
+});
+
+test('원정 장비는 소유 여부와 한 벌의 방어구, 두 개의 장신구 슬롯을 검증한다',async()=>{
+ const {equipGear}=await import('../src/chronicle/expedition.ts');
+ const gear:{owned:('coat'|'mail'|'ribbon'|'seal')[];armor?:'coat'|'mail';charms:('ribbon'|'seal')[]}={owned:['coat','mail','ribbon'],charms:[]};
+ assert.equal(equipGear(gear,'seal'),false);
+ assert.ok(equipGear(gear,'coat'));
+ assert.ok(equipGear(gear,'mail'));
+ assert.equal(gear.armor,'mail');
+ assert.ok(equipGear(gear,'ribbon'));
+ gear.owned.push('seal');
+ assert.ok(equipGear(gear,'seal'));
+ assert.deepEqual(gear.charms,['ribbon','seal']);
+ assert.ok(equipGear(gear,'ribbon'));
+ assert.deepEqual(gear.charms,['seal']);
 });

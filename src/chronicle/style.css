@@ -66,3 +66,18 @@
 .growth-description{padding-top:8px;border-top:1px solid var(--card-metal);font-size:clamp(11px,1.5vw,15px);line-height:1.5;color:#e3d9cc}
 @media(max-height:460px){.growth-screen{padding-block:10px}.growth-card{min-height:190px}.growth-heading p{font-size:13px}}
 .growth-heading h1:focus{outline:none}
+.party-field-controls{position:absolute;top:56px;left:10px;display:flex;flex-wrap:wrap;max-width:260px;gap:4px}
+.party-field-controls button{padding:5px 7px;font-size:11px}
+.party-field-menu{position:absolute;top:100%;left:0;width:195px;background:#171a21e8;border:1px solid #8f805c;padding:5px;z-index:3}
+.party-field-menu:not([hidden]){display:grid;grid-template-columns:repeat(2,1fr)}
+.chron-fight .companion-rail{top:100px}
+.route-diagram{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:12px;text-align:center}
+.route-diagram div{border:1px solid #5e5244;padding:5px;color:#a9a69a;background:#16171a}
+.route-diagram [data-state="통과"]{color:#bfd5c8}
+.route-diagram [data-state="연결"],.route-diagram [data-state="지금"]{border-color:#b8a173;color:#f6e1b6}
+.prepare-fields{display:grid;gap:10px}
+.prepare-fields label{display:grid;grid-template-columns:7em 1fr;align-items:center}
+.chron-fight [hidden]{display:none!important}
+.battle-reward{position:absolute;inset:0;z-index:12}
+.battle-reward .growth-screen{background:#111217e8}
+.chron-fight .battle-reward .growth-card{margin:0;padding:clamp(8px,2vw,24px);border:3px double var(--card-metal)}

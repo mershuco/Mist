@@ -1,3 +1,4 @@
+import {randomSource} from '../run.ts';
 import type {Action} from '../content.ts';
 import type {State} from './story.ts';
 
@@ -9,8 +10,8 @@ export const paths = {
 
 export type Path = keyof typeof paths;
 type Technique = Extract<Action,'q'|'e'|'f'|'r'>;
-type Effect = 'damage'|'posture'|'stamina'|'mana'|'armor'|'technique'|'ultimate';
-type Reward = {title:string; description:string; symbol:string; effect:Effect; amount:number};
+type Effect = 'damage'|'posture'|'stamina'|'mana'|'armor'|'technique'|'ultimate'|'ward'|'parry'|'salvage'|'supply'|'mend';
+type Reward = {title:string; description:string; symbol:string; effect:Effect; amount:number; rarity?:'일반'|'고급'|'희귀'|'영웅'|'전설'; cap?:number};
 
 const decks: Record<Path, readonly Reward[]> = {
   blade: [
@@ -39,6 +40,39 @@ const firstChoice = {
 };
 const ultimate: Reward = {title:'새벽의 맹세', description:'궁극기가 열립니다. 전투에서 충전해 주변의 적에게 큰 피해를 줍니다.', symbol:'✦', effect:'ultimate', amount:1};
 
+const common:Record<string,Reward> = {
+  ward:{title:'굳건한 전열',description:'동료가 받는 피해가 7% 감소합니다.',symbol:'⛨',effect:'ward',amount:7,rarity:'희귀',cap:3},
+  parry:{title:'흔들리지 않는 의지',description:'패링 성공 시 기력을 12 회복합니다.',symbol:'◈',effect:'parry',amount:12,rarity:'고급',cap:2},
+  salvage:{title:'전장의 보급금',description:'골드 30 G를 획득합니다.',symbol:'◇',effect:'salvage',amount:30},
+  supply:{title:'비상 배낭',description:'회복 물약 1개를 획득합니다.',symbol:'✚',effect:'supply',amount:1},
+  mend:{title:'응급 붕대',description:'기사의 체력을 35 회복합니다.',symbol:'✦',effect:'mend',amount:35},
+};
+const weights = {'일반':45,'고급':30,'희귀':17,'영웅':7,'전설':1};
+
+export const startingTraits = {
+  veteran:{name:'노련한 손',description:'검격과 강공격 피해 +3'},
+  stride:{name:'갈대처럼',description:'행동 기력 소모 -2'},
+  ward:{name:'앞에 서는 사람',description:'동료 피해 감소 8%'},
+  medicine:{name:'비상 붕대',description:'회복 물약 1개 추가'},
+  scavenger:{name:'낡은 주머니',description:'시작 골드 25 G 추가'},
+  resolve:{name:'철의 호흡',description:'패링 성공 시 기력 8 회복'},
+} as const;
+export type Trait = keyof typeof startingTraits;
+
+export function traitOffers(seed:number) {
+  const random=randomSource(seed^0x27d4eb2d);
+  const pool=Object.keys(startingTraits) as Trait[];
+  return Array.from({length:3},()=>pool.splice(Math.floor(random()*pool.length),1)[0]);
+}
+
+export function applyTrait(state:State,trait:Trait) {
+  if(state.trait||!traitOffers(state.seed).includes(trait))return false;
+  state.trait=trait;
+  if(trait==='medicine')state.potions=(state.potions??2)+1;
+  if(trait==='scavenger')state.gold+=25;
+  return true;
+}
+
 export type Growth = {xp:number; path?:Path; rewards:string[]; earned:string[]};
 
 export function initGrowth(state: State): Growth {
@@ -62,20 +96,35 @@ export function growthCost(growth: Growth) {
   return 40 + (growth.path ? growth.rewards.length + 1 : 0) * 20;
 }
 
+export const growthLevel = (growth:Growth) => 1 + Number(Boolean(growth.path)) + growth.rewards.length;
+
 export function growthOffers(state: State) {
   const growth = initGrowth(state);
-  if (growth.xp < growthCost(growth)) return [];
+  if (growthLevel(growth)>=30 || growth.xp < growthCost(growth)) return [];
   if (!growth.path) {
     return (Object.keys(paths) as Path[]).map(path => ({
+      rarity:'전문화',stacks:0,cap:1,effect:undefined,amount:0,
       id:path, path, category:paths[path].name, symbol:paths[path].symbol, ...firstChoice[path],
     }));
   }
   const path = growth.path;
-  const primary = decks[path].map((reward,index) => ({...reward,id:path+'-'+index}));
-  if (growth.rewards.length >= 2 && !growth.rewards.includes('ultimate')) primary.push({...ultimate,id:'ultimate'});
-  const offset = (state.seed + growth.rewards.length * 31) % primary.length;
-  return primary.map((_,index) => primary[(index+offset)%primary.length]).slice(0,3)
-    .map(reward => ({...reward,path,category:reward.id==='ultimate'?'궁극기':paths[path].name}));
+  const deck = decks[path].map((reward,index) => ({...reward,id:path+'-'+index,cap:3,rarity:reward.rarity??'고급' as const}));
+  const roleCards = Object.entries(common).filter(([id])=>id!=='ward'||state.party.length>0)
+    .map(([id,reward])=>({...reward,id}));
+  const primary = [...deck,...roleCards];
+  if (growth.rewards.length >= 2 && !growth.rewards.includes('ultimate')) {
+    primary.push({...ultimate,id:'ultimate',cap:1,rarity:'전설'});
+  }
+  const pool=primary.map(reward=>({...reward,stacks:growth.rewards.filter(id=>id===reward.id).length}))
+    .filter(reward=>reward.stacks<(reward.cap??Infinity));
+  const random=randomSource(state.seed^Math.imul(growthLevel(growth),0x85ebca6b));
+  return Array.from({length:3},()=>{
+    let weight=random()*pool.reduce((sum,reward)=>sum+weights[reward.rarity??'일반'],0);
+    const index=pool.findIndex(reward=>(weight-=weights[reward.rarity??'일반'])<0);
+    const [reward]=pool.splice(Math.max(0,index),1);
+    return {...reward,path,rarity:reward.rarity??'일반',category:reward.id==='ultimate'?'궁극기':paths[path].name};
+  });
+
 }
 
 export function takeGrowth(state: State, id:string) {
@@ -85,21 +134,31 @@ export function takeGrowth(state: State, id:string) {
   growth.xp -= growthCost(growth);
   if (growth.path) growth.rewards.push(id);
   else growth.path = choice.path;
+  if(choice.effect==='salvage')state.gold+=choice.amount;
+  if(choice.effect==='supply')state.potions=(state.potions??2)+choice.amount;
+  if(choice.effect==='mend')state.hp=Math.min(200,state.hp+choice.amount);
   return true;
 }
 
 export function combatGrowth(state: State) {
   const growth = initGrowth(state);
   const actions:Technique[] = growth.path ? [paths[growth.path].action] : [];
-  const modifiers = {damage:0,posture:0,stamina:0,mana:0,armor:0,technique:0};
+  const modifiers = {damage:0,posture:0,stamina:0,mana:0,armor:0,technique:0,ward:0,parry:0};
   const path = growth.path;
   if (path) for (const id of growth.rewards) {
     if (id==='ultimate') {
       actions.push('r');
       continue;
     }
-    const reward = decks[path][Number(id.split('-')[1])];
-    if (reward && reward.effect!=='ultimate') modifiers[reward.effect] += reward.amount;
+    const reward = common[id]??decks[path][Number(id.split('-')[1])];
+    if (reward && Object.hasOwn(modifiers,reward.effect)) modifiers[reward.effect as keyof typeof modifiers] += reward.amount;
   }
+  if(state.trait==='veteran')modifiers.damage+=3;
+  if(state.trait==='stride')modifiers.stamina+=2;
+  if(state.trait==='ward')modifiers.ward+=8;
+  if(state.trait==='resolve')modifiers.parry+=8;
+  modifiers.armor=Math.min(10,modifiers.armor);
+  modifiers.stamina=Math.min(9,modifiers.stamina);
+  modifiers.mana=Math.min(9,modifiers.mana);
   return {actions,modifiers};
 }

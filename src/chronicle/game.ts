@@ -1,6 +1,11 @@
+import {showGrowth} from './cards';
 import './style.css';
 import {lore,regions,starters,cid,character,chapter,fresh,flag,proof,join,boss,endings,type State} from './story';
-import {combatGrowth,earnGrowth,growthCost,growthOffers,initGrowth,paths,takeGrowth} from './growth';
+import {newLegacy,recordExpedition,recordRecruit,pairKey} from './party';
+import {readCheckpoint,writeCheckpoint,validChronicle,validLegacy} from './persistence';
+import {buildRoute,enterRoom,clearRoom,roomNames,roomLayouts,relics,expeditionGear,equipGear,type Route,type GearId} from './expedition';
+import {companions,type CompanionId} from '../content';
+import {combatGrowth,earnGrowth,growthCost,initGrowth,paths,takeGrowth,traitOffers,applyTrait,startingTraits} from './growth';
 import {attacks,type AreaId,type EnemyKind} from '../content';
 import type {Settings} from '../run';
 import type {Encounter} from '../world';
@@ -13,7 +18,8 @@ import woods from '../../art/first-pass/backgrounds/R01-02_forgotten_woods.png';
 import den from '../../art/first-pass/backgrounds/R01-04_mist_wolves_den.png';
 const sheets=import.meta.glob('../../art/story-pixels/lineups/*.png',{eager:true,import:'default'}) as Record<string,string>;
 const slot='btm-chronicle-1';
-type ChronicleRecord={seed:number;company:string;outcome:string};
+const legacySlot=slot+'-legacy';
+type ChronicleRecord={instance?:string;seed:number;company:string;outcome:string};
 function previous():ChronicleRecord[]{try{const v=JSON.parse(localStorage.getItem(slot+'-records')??'[]');return Array.isArray(v)?v:[];}catch{return [];}}
 const questBosses:Record<string,string>={C01:'S01',C06:'S02',C21:'S03',C16:'S04',C11:'S05',C13:'S06',C10:'S07',C20:'S08',C25:'S09',C28:'S10',C24:'S11',C30:'S12'};
 const esc=(t:string)=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -29,15 +35,31 @@ function portrait(id:string){
  return '<div class="chron-person" aria-hidden="true" style="--shape:'+w/h+';background-image:url('+url+');background-size:'+100*sw/w+'% '+100*sh/h+'%;background-position:'+100*x/Math.max(1,sw-w)+'% '+100*y/Math.max(1,sh-h)+'%"></div>';
 }
 export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
- let s=fresh();
- try{const data=JSON.parse(localStorage.getItem(slot)??'null');if(data?.version===1&&typeof data.node==='string'&&Array.isArray(data.party))s=data;}catch{}
+ let s=readCheckpoint(slot,validChronicle)??fresh();
+ const legacy=readCheckpoint(legacySlot,validLegacy)??newLegacy();
+ for(const id of [...s.party,...s.departed].filter(id=>Object.hasOwn(companions,id)))recordRecruit(legacy,id);
+ if(previous().length)legacy.unlocked=true;
  initGrowth(s);
  let scene='',copy='',art=titleArt,actor='',actions:{label:string;fn:()=>void}[]=[],extra='',page='',who='',selection='',busy=false;
  let storageError=false;
- const save=()=>{try{localStorage.setItem(slot,JSON.stringify(s));}catch{storageError=true;}};
+ const save=()=>{try{
+   writeCheckpoint(legacySlot,legacy,validLegacy);
+   writeCheckpoint(slot,s,validChronicle);
+ }catch{storageError=true;}};
+ const pair=(a:string,b:string)=>legacy.pairs[pairKey(a,b)]??0;
+ const recruitMember=(id:string)=>{
+   if(!join(s,id))return false;
+   recordRecruit(legacy,id);
+   return true;
+ };
+
+ const route=()=>s.routes?.[s.region];
  const has=(k:string)=>s.flags.includes(k);
  const go=(node:string)=>{s.node=node;page='';
- if(node==='fallen'||node==='end'){try{const records=previous().filter(r=>r.seed!==s.seed);records.unshift({seed:s.seed,company:s.company,outcome:node==='fallen'?'꺼진 불씨':lore.endings[s.ending-1].name});localStorage.setItem(slot+'-records',JSON.stringify(records.slice(0,100)));}catch{storageError=true;}}
+ if(node==='fallen'||node==='end'){
+   recordExpedition(legacy,(s.instance??s.seed)+'/result',[...s.party,...s.departed],s.partyProgress?.links??0,
+     1+Math.floor(s.proof.length/3)+(node==='end'?3:0));
+   try{const records=previous().filter(r=>(r.instance??String(r.seed))!==(s.instance??String(s.seed)));records.unshift({instance:s.instance,seed:s.seed,company:s.company,outcome:node==='fallen'?'꺼진 불씨':lore.endings[s.ending-1].name});localStorage.setItem(slot+'-records',JSON.stringify(records.slice(0,100)));}catch{storageError=true;}}
  save();render();};
  const choose=(label:string,fn:()=>void)=>actions.push({label,fn});
  const step=(label:string,node:string,effect?:()=>void)=>choose(label,()=>{effect?.();go(node);});
@@ -45,15 +67,22 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  const find=(id:string)=>lore.atlas.locations.find(x=>x.id===id)!;
  const fight=(label:string,area:AreaId,opponents:EnemyKind[],win:()=>void,details:Partial<Encounter>={})=>choose(label,async()=>{
  if(busy)return;busy=true;save();
- const source=['battle',s.node,s.node==='site'?s.site:'',s.node==='pact'?s.region:'',page==='survey'?selection:'',label].join('/');
- try{const battle=await import('./battle');battle.fight(root,s,area,{opponents,title:label,...details},settings,(won,fallen,_point,xp=0)=>{
- busy=false;for(const id of fallen){s.party=s.party.filter(x=>x!==id);s.departed.push(id);flag(s,'dead'+id);}
- if(!won){s.losses++;go('fallen');return;}
- if(opponents.length)earnGrowth(s,source,xp+25);
+ const source=['battle',s.node,s.node==='site'?s.site:'',s.node==='pact'?s.region:'',page==='survey'?selection:'',s.node==='route'?route()?.entered:'',label].join('/');
+ try{const battle=await import('./battle');
+ const encountered=[...s.party];
+ const linksBefore=s.partyProgress?.links??0;
+ battle.fight(root,s,area,{opponents,title:label,...details,rewardKey:opponents.length?source:undefined,persist:save,party:{bond:0,links:0,rescues:0,ward:0,pair}},settings,(won,fallen)=>{
+ busy=false;for(const id of fallen){s.party=s.party.filter(x=>x!==id);s.departed.push(id);flag(s,'wounded'+id);}
+ if(!won){s.losses++;s.fallAt=s.node;go('fallen');return;}
+ if(opponents.length){
+   earnGrowth(s,source,25);
+   if(encountered.length)recordExpedition(legacy,(s.instance??s.seed)+'/'+source,encountered,(s.partyProgress?.links??0)-linksBefore);
+ }
+ save();
  win();
  });}catch{busy=false;page='error';render();}
  });
- const fieldAreas:Record<string,AreaId>={morning:'village',bell:'village',trail:'forest',roads:'trade',region:'forest',site:'forest',capital:'fort',mirror:'sanctuary'};
+ const fieldAreas:Record<string,AreaId>={hub:'trade',morning:'village',bell:'village',trail:'forest',roads:'trade',region:'forest',site:'forest',capital:'fort',mirror:'sanctuary'};
  async function roam(area:AreaId,key:string,options:typeof actions){
  if(busy)return;busy=true;save();
  try{
@@ -72,33 +101,33 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  for(const id of ids.filter(id=>!s.party.includes(id)&&!s.departed.includes(id)))choose(character(id).name+'의 이야기를 듣는다',()=>{who=id;selection=next;book('recruit');});
  }
  function panel(title:string,text:string,picture=titleArt,person=''){scene=title;copy=text;art=picture;actor=person;}
- function rest(){s.hp=200;s.gold-=12;save();render();}
- function render(){
- const offers=growthOffers(s);
- if(s.node!=='fallen'&&s.node!=='end'&&offers.length){
-   const growth=initGrowth(s);
-   const title=growth.path?'전투 강화':'전문화 선택';
-   root.innerHTML=`<main class="growth-screen" aria-labelledby="growth-title">
-     <div class="growth-backdrop" style="background-image:url(${art})"></div>
-     <section class="growth-panel">
-       <div class="growth-heading">
-         <h1 id="growth-title" tabindex="-1">${title}</h1>
-         <p>${growth.path?'이번 원정에서 사용할 강화 하나를 고르세요.':'이번 원정에서 걸어갈 전투의 길을 고르세요.'}</p>
-       </div>
-       <div class="growth-cards">${offers.map(card=>`<button type="button" data-growth="${card.id}" class="growth-card ${card.path}">
-         <span class="growth-category">${card.category}</span>
-         <span class="growth-symbol" aria-hidden="true">${card.symbol}</span>
-         <strong>${card.title}</strong>
-         <span class="growth-description">${card.description}</span>
-       </button>`).join('')}</div>
-     </section>
-   </main>`;
-   root.querySelector<HTMLElement>('#growth-title')!.focus();
-   for(const button of root.querySelectorAll<HTMLButtonElement>('[data-growth]')){
-     button.onclick=()=>{if(takeGrowth(s,button.dataset.growth!)){save();render();}};
+ function recover(amount:number){
+   s.hp=Math.min(200,s.hp+amount);
+   for(const id of s.party as CompanionId[]){
+     const member=s.partyProgress?.members[id];
+     if(member){
+       const maxHp=companions[id].hp+3*(initGrowth(s).rewards.length+Number(Boolean(initGrowth(s).path)));
+       member.hp=Math.min(maxHp,member.hp+Math.ceil(maxHp*amount/200));
+     }
    }
-   return;
  }
+ function rest(){recover(60);s.gold-=12;save();render();}
+ const contributionReport=()=>{
+   const party=s.partyProgress;
+   const totals='<p>전투 '+Math.round(party?.seconds??0)+'초 · 처치 '+(party?.kills??0)+' · 연계 '+(party?.links??0)+' · 구조 '+(party?.rescues??0)+'</p>';
+   const crew=Object.entries(party?.contributions??{}).map(([id,entry])=>{
+     const name=id==='P00'?'변경 기사':character(id).name;
+     return '<p>'+esc(name)+' · 피해 '+Math.round(entry.damage)+' · 치유 '+Math.round(entry.healing)+' · 보호 '+Math.round(entry.protection)+'</p>';
+   }).join('');
+   return totals+crew;
+ };
+ function resolveRoom(current:Route,id:string,callback?:()=>void){
+   if(!clearRoom(current,id))return;
+   callback?.();
+   save();render();
+ }
+ function render(){
+ if(!['fallen','end','hub'].includes(s.node)&&showGrowth(root,s,()=>{save();render();},art))return;
  actions=[];extra='';const n=s.node,r=regions[s.region],ch=chapter(s);
  if(page==='error'){panel('전장을 열 수 없습니다','게임 파일을 다시 불러온 뒤 전투를 이어갈 수 있습니다.');choose('원정으로',()=>book(''));}
  else if(page==='recruit'){
@@ -106,15 +135,23 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  if(!has('aided'+who)){
  const task=character(who).quests[0];
  fight(task.name+' · 현장을 조사한다',fieldAreas[selection]??'forest',[],()=>{flag(s,'aided'+who);earnGrowth(s,'quest/'+who,24);save();book('recruit');},{objective:task.name});
- }else if(s.party.length<5)step('동행을 제안한다',selection,()=>join(s,who));
- else copy+='\n\n동행 정원은 다섯 명입니다. 모닥불의 동료 수첩에서 앞으로의 길을 의논할 수 있습니다.';
+ }else if(s.party.length<5)step('동행을 제안한다',selection,()=>recruitMember(who));
+ else {
+   copy+='\n\n동행 정원은 다섯 명입니다.';
+   for(const id of s.party)step(character(id).name+'와 동행을 교대한다',selection,()=>{
+     s.party=s.party.filter(member=>member!==id);s.departed.push(id);recruitMember(who);
+   });
+   step(c.name+'에게 교역소에서 기다려 달라고 부탁한다',selection,()=>recordRecruit(legacy,who));
+ }
  choose('돌아간다',()=>book(''));
  }else if(page==='journal'){
  panel('원정 기록',s.company+' · 확보한 증거 '+s.proof.length+' / 12');
  const routes=[has('crown'),has('iron')||has('council')||has('dissolve'),has('roots'),has('clinic'),has('souls'),has('rights'),has('trade'),s.proof.includes(11)];
- extra='<h3>원정의 발자취</h3><p>'+esc(routeNames.filter((_,i)=>routes[i]).join(' · ')||'에버린의 생존자를 찾고 있다.')+'</p><h3>확보한 기록</h3>'+s.proof.map(i=>'<p>'+esc(lore.evidence[i-1])+'</p>').join('')+'<h3>동행과 이별</h3><p>'+esc([...s.party.map(id=>character(id).name),...s.departed.map(id=>character(id).name+(has('dead'+id)?' †':' · 이별'))].join(' / ')||'홀로 걷는 중')+'</p>';
+ extra='<h3>원정의 발자취</h3><p>'+esc(routeNames.filter((_,i)=>routes[i]).join(' · ')||'에버린의 생존자를 찾고 있다.')+'</p><h3>확보한 기록</h3>'+s.proof.map(i=>'<p>'+esc(lore.evidence[i-1])+'</p>').join('')+'<h3>동행과 이별</h3><p>'+esc([...s.party.map(id=>character(id).name),...s.departed.map(id=>character(id).name+(has('dead'+id)?' †':has('wounded'+id)?' · 부상':' · 이별'))].join(' / ')||'홀로 걷는 중')+'</p>';
  const growth=initGrowth(s);
  extra+='<h3>전투 기술</h3><p>'+(growth.path?paths[growth.path].name:'전문화 전')+' · 성장 '+growth.xp+' / '+growthCost(growth)+'</p><p>검격 · 방어 · 회피'+combatGrowth(s).actions.map(key=>' · '+esc(attacks[key].name)+' '+key.toUpperCase()).join('')+'</p>';
+  extra+='<h3>원정 장비</h3><p>'+esc(s.weapon==='blade'?'월은 장검':'낡은 철검')+' · 물약 '+(s.potions??2)+'</p>'+
+ (s.relics??[]).map(id=>'<p>'+esc(relics[id]?.name??id)+'</p>').join('');
  extra+='<h3>지난 원정</h3>'+previous().map(r=>'<p>'+esc(r.company)+' · '+esc(r.outcome)+'</p>').join('');
  choose('원정으로',()=>book(''));
  }else if(page==='atlas'){
@@ -133,9 +170,21 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  panel(loc.name,loc.text+'\n\n'+foe.name+'　'+foe.text,woods);
  const archetype=(text:string):EnemyKind=>/기사|병사|기병|대장|집행/.test(text)?'knight':/늑대|매|까마귀|거미/.test(text)?'wolf':/정령|뿌리|식물|버섯/.test(text)?'vine':/곰|멧돼지|거인|골렘/.test(text)?'boar':'guard';
  const area=(['village','fort','den','forest','den','trade','sanctuary','fort','sanctuary'] as AreaId[])[zone];
- fight(foe.name+'의 흔적을 뒤쫓는다',area,[archetype(foe.name),archetype(pool[(site+3)%11].name)],()=>{flag(s,'survey'+loc.id);save();book('survey');});
+ if(!has('survey'+loc.id))fight(foe.name+'의 흔적을 뒤쫓는다',area,[archetype(foe.name),archetype(pool[(site+3)%11].name)],()=>{flag(s,'survey'+loc.id);save();book('survey');});
  if(has('survey'+loc.id)&&!has('trophy'+enemy.id))fight(enemy.name+' 토벌',area,[archetype(enemy.name),'guard'],()=>{flag(s,'trophy'+enemy.id);s.power++;save();book('survey');},{health:1.7,patterns:['strike','charge','ring']});
  choose('지도로',()=>{selection=loc.id.slice(0,3);book('atlasRegion');});
+ }else if(page==='gear'){
+ panel('원정 장비','무기 '+(s.weapon==='blade'?'월은 장검':'낡은 철검')+' · 장신구 '+(s.gear?.charms.length??0)+' / 2',camp);
+ for(const id of s.gear?.owned??[]){
+   const item=expeditionGear[id];
+   const worn=s.gear?.armor===id||s.gear?.charms.includes(id);
+   choose((worn?'해제 · ':'착용 · ')+item.name+' · '+item.description,()=>{
+     if(!s.gear||!equipGear(s.gear,id))return;
+     save();render();
+   });
+ }
+ extra=(s.relics??[]).map(id=>'<p>'+esc(relics[id]?.name??id)+' · '+esc(relics[id]?.description??'')+'</p>').join('');
+ choose('원정으로',()=>book(''));
  }else if(page==='party'){
  panel('모닥불 곁의 사람들','동료의 이야기는 함께 지나온 장에 따라 열립니다. 다섯 번째 사건을 마치면 개인 결말을 정할 수 있습니다.',camp);
  for(const id of s.party)choose(character(id).name+' · '+(s.awaken[id]??((s.quests[id]??0)+'/5')),()=>{who=id;book('quest');});
@@ -155,12 +204,42 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  }else if(page==='leave'){
  panel('갈림길',character(who).name+'은 이번 원정에서 떠납니다. 작별을 전할까요?',camp,who);
  choose('작별한다',()=>{s.party=s.party.filter(id=>id!==who);s.departed.push(who);save();book('party');});choose('함께 남는다',()=>book('party'));
- }else if(page==='restart'){
- panel('다음 원정','현재 원정을 마치고 새로운 에버린의 아침에서 시작합니다.');
- choose('다시 시작한다',()=>{s=fresh();go('morning');});choose('돌아간다',()=>book(''));
  }else if(n==='fallen'){
  panel('꺼진 불씨','변경 기사의 발자국이 안개 속에서 끊겼다. 남은 기록은 다음 원정에서 다시 읽을 수 있다.',den);
- choose('마지막 기록을 읽는다',()=>book('journal'));choose('새 원정을 시작한다',()=>book('restart'));
+ extra='<p>최종 장 '+chapter({...s,node:s.fallAt??'morning'})+' · 탐사 '+s.seen.length+'곳 · 통과한 방 '+Object.values(s.routes??{}).reduce((n,r)=>n+r.history.length,0)+'</p>'+
+ contributionReport()+'<p>기억의 파편 '+legacy.shards+'개</p>';
+ choose('마지막 기록을 읽는다',()=>book('journal'));step('황혼의 교역소로 귀환한다','hub');
+ }else if(page==='prepare'){
+ panel('원정 준비','기억의 파편 '+legacy.shards+'개 · 해금한 동료 '+Object.keys(legacy.recruits).length+'명',camp);
+ const unlocked=Object.keys(legacy.recruits).filter(id=>Object.hasOwn(companions,id));
+ extra='<div class="prepare-fields"><label>시드 <input id="route-seed" type="number" min="0" max="4294967295" placeholder="무작위"></label>'+
+ '<label>시작 동료 <select id="starting-member"><option value="">홀로 출발</option>'+unlocked.map(id=>'<option value="'+id+'">'+esc(character(id).name)+'</option>').join('')+'</select></label>'+
+ (legacy.blueprint?'<label>시작 무기 <select id="starting-weapon"><option value="sword">낡은 철검</option><option value="blade">월은 장검</option></select></label>':'')+'</div>';
+ choose('다음 원정으로 출발한다',()=>{
+   const startSeed=root.querySelector<HTMLInputElement>('#route-seed')!.value;
+   const startCompanion=root.querySelector<HTMLSelectElement>('#starting-member')!.value;
+   const startingWeapon=root.querySelector<HTMLSelectElement>('#starting-weapon')?.value??'sword';
+   const next=fresh();
+   if(startSeed&&Number.isInteger(+startSeed)&&+startSeed>=0&&+startSeed<=4294967295)next.seed=+startSeed;
+   next.weapon=startingWeapon==='blade'?'blade':'sword';
+   s=next;
+   if(legacy.unlocked&&unlocked.includes(startCompanion))recruitMember(startCompanion);
+   go('trait');
+ });
+ choose('거점으로',()=>book(''));
+ }else if(page==='legacy'){
+ panel('전우의 기록',Object.entries(legacy.recruits).map(([id,bond])=>character(id).name+' · 유대 '+bond).join('\n')||'아직 기록된 동료가 없습니다.',camp);
+ choose('거점으로',()=>book(''));
+ }else if(n==='hub'){
+ panel('황혼의 교역소','교역소의 모닥불에는 돌아온 사람들의 이름이 남아 있다.',camp,'N11');
+ choose('작전실 · 다음 원정 준비',()=>book('prepare'));
+ choose('모닥불 · 전우의 기록',()=>book('legacy'));
+ if(!legacy.blueprint&&legacy.shards>=3)choose('대장간 · 월은 장검 시작 장비 해금 (기억의 파편 3개)',()=>{
+   legacy.shards-=3;legacy.blueprint=true;save();book('prepare');
+ });
+ }else if(n==='trait'){
+ panel('시작 특성','이번 원정에서 사용할 시작 특성 하나를 고릅니다.',camp);
+ for(const id of traitOffers(s.seed))step(startingTraits[id].name+' · '+startingTraits[id].description,'morning',()=>applyTrait(s,id));
  }else if(n==='morning'){panel('에버린 마을','',village);step('엘렌 · 빈 손수레','ellen');
  }else if(n==='ellen'){
  panel('에버린의 아침','광장에서 아이들이 쇠테를 굴린다. 대장장이가 기사의 방패 끈을 한 칸 조여 준다. 장터 끝에서 엘렌이 빈 손수레를 붙들고 있다.\n\n“해 뜨기 전에 돌아온댔어요. 외곽 초소까지 한번 가 주실래요?”',woods,'N12');fight('엘렌의 부탁을 받고 초소로 간다','trade',[],()=>go('tracks'),{objective:'외곽 초소 · 발자국 조사'});
@@ -179,8 +258,8 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  const c=character(s.site);panel(c.name,c.meet,woods,c.id);
  const tasks:Record<string,[string,AreaId,EnemyKind[],string]>={C01:['피난민을 덮친 늑대를 막는다','fort',['wolf','wolf'],''],C11:['리본이 걸린 곳의 포위망을 뚫는다','forest',['wolf'],''],C21:['치료소에서 부상자의 들것을 찾는다','village',[],'부서진 수레 아래의 들것'],C19:['짐마차가 지나갈 길을 확보한다','trade',['guard'],''],C09:['습지 가장자리에서 해독초를 채집한다','sanctuary',[],'마른 갈대 아래 해독초'],C13:['올무에 걸린 늑대를 찾아 풀어준다','forest',[],'쓰러진 나무 아래 올무']};
  const [label,area,foes,objective]=tasks[c.id];
- if(!has('aided'+c.id))fight(label,area,foes,()=>{flag(s,'aided'+c.id);if(!foes.length)earnGrowth(s,'quest/'+c.id,24);go('meeting');},{objective});
- else if(s.party.length<5)step('이 길을 함께 걷는다','trail',()=>{join(s,c.id);flag(s,'first-'+c.id);});
+ if(!has('aided'+c.id))fight(label,area,foes,()=>{flag(s,'aided'+c.id);if(!foes.length)earnGrowth(s,'quest/'+c.id,24);go('meeting');},{objective,guest:foes.length?c.id as CompanionId:undefined});
+ else if(s.party.length<5)step('이 길을 함께 걷는다','trail',()=>{recruitMember(c.id);flag(s,'first-'+c.id);});
  step('변경 길로 돌아간다','trail');
  }else if(n==='den'){
  panel('월식의 늑대','은빛 늑대가 굴 입구를 막는다. 숨을 들이쉴 때마다 목덜미의 결정이 살 속을 파고든다.',den);
@@ -200,8 +279,83 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  }else if(n==='region'){
  panel(r.name,'길을 조사해 증거와 동행자를 찾습니다. 한 곳 이상을 확보하면 지역의 핵심 사건에 개입할 수 있습니다.',woods);
  for(const loc of lore.atlas.locations.filter(l=>r.zones.includes(l.id.slice(0,3))))step(loc.name+(s.seen.includes(loc.id)?' · 탐사 완료':''),'site',()=>{s.site=loc.id;});
- if(s.seen.some(id=>r.zones.includes(id.slice(0,3)))&&!has(r.flag))step('지역의 위기에 개입한다','pact');
+ if(!route()?.completed)step('안개 속 분기 경로를 탐사한다','route',()=>{(s.routes??={})[s.region]??=buildRoute(s.seed,s.region);});
+ if((route()?.completed||s.seen.some(id=>r.zones.includes(id.slice(0,3))))&&!has(r.flag))step('지역의 위기에 개입한다','pact');
  step('교역소로 돌아간다','roads');
+ }else if(n==='route'){
+ const current=route()??((s.routes??={})[s.region]=buildRoute(s.seed,s.region));
+ const here=current.rooms.find(room=>room.id===current.current)!;
+ const entered=current.rooms.find(room=>room.id===current.entered);
+ panel(r.name+' · '+(entered?roomNames[entered.kind]:'분기 지도'),
+   entered?'현재 위치 '+(entered.depth+1)+'구간':'시드 '+s.seed+' · 통과 '+current.history.length+'구간',woods);
+ extra='<div class="route-diagram" aria-label="분기 지도">'+current.rooms.map(room=>{
+   const state=room.id===current.entered||room.id===current.current?'지금':current.history.includes(room.id)?'통과':here.links.includes(room.id)?'연결':'';
+   return '<div data-state="'+state+'" style="grid-row:'+ (room.depth+1) +';grid-column:'+(room.lane+1)+'">'+roomNames[room.kind]+(state?' · '+state:'')+'</div>';
+ }).join('')+'</div>';
+ if(current.completed)step('지역의 갈림길로 간다',has(r.flag)?'region':'pact');
+ else if(!entered){
+   for(const id of here.links){
+     const target=current.rooms.find(room=>room.id===id)!;
+     choose(['왼쪽','가운데','오른쪽'][target.lane]+' · '+roomNames[target.kind],()=>{
+       if(enterRoom(current,id)){
+         if(target.kind==='boss'&&s.relics?.includes('ember'))s.hp=Math.min(200,s.hp+25);
+         save();render();
+       }
+     });
+   }
+   step('권역 탐험으로 돌아간다','region');
+ }else{
+   const id=entered.id, layout=roomLayouts[entered.layout];
+   const finish=()=>resolveRoom(current,id,()=>earnGrowth(s,'room/'+s.region+'/'+id,entered.pack.length?0:18));
+   if(entered.pack.length){
+     const allies=s.party.length;
+     fight(entered.kind==='boss'?'안개 봉쇄선을 돌파한다':roomNames[entered.kind]+' · 적과 맞선다',
+       entered.terrain,entered.pack,finish,{...layout,positions:layout.enemies,health:(1+allies*.15)*(entered.kind==='elite'?1.23:1),
+         damageScale:1+allies*.03,patterns:entered.kind==='boss'?['strike','charge','ring']:entered.kind==='elite'?['charge','strike']:undefined});
+   }else if(entered.kind==='rest'){
+     choose('화톳불에서 쉬어 체력을 30% 회복한다',()=>{recover(60);finish();});
+     choose('보급을 챙긴다 · 물약 1개',()=>{s.potions=(s.potions??2)+1;finish();});
+   }else if(entered.kind==='shop'){
+     if(s.gold>=45)choose('회복 물약 구매 · 45 G',()=>{s.gold-=45;s.potions=(s.potions??2)+1;finish();});
+     if(s.gold>=100&&s.weapon!=='blade')choose('월은 장검 구매 · 100 G',()=>{s.gold-=100;s.weapon='blade';finish();});
+     const gear=s.gear??={owned:[],charms:[]};
+     const stock=Object.keys(expeditionGear).filter(id=>!gear.owned.includes(id as GearId)) as GearId[];
+     const item=stock[entered.loot%stock.length];
+     if(item&&s.gold>=expeditionGear[item].price)choose(expeditionGear[item].name+' 구매 · '+expeditionGear[item].price+' G · '+expeditionGear[item].description,()=>{
+       s.gold-=expeditionGear[item].price;
+       gear.owned.push(item);
+       if(expeditionGear[item].slot==='armor'?!gear.armor:gear.charms.length<2)equipGear(gear,item);
+       finish();
+     });
+     choose('상점을 지나간다',finish);
+   }else if(entered.kind==='treasure'){
+     const stock=Object.keys(relics).filter(id=>!s.relics?.includes(id));
+     const relic=stock[entered.loot%stock.length];
+     if(relic)choose(relics[relic].name+' · '+relics[relic].description,()=>{(s.relics??=[]).push(relic);finish();});
+     choose('보물함의 골드 40 G를 챙긴다',()=>{s.gold+=40;finish();});
+   }else if(entered.kind==='companion'){
+     const candidates=r.party.map(cid).filter(id=>!s.party.includes(id)&&!s.departed.includes(id));
+     const person=candidates[entered.companion%candidates.length];
+     if(person){
+       panel(character(person).name,character(person).meet,woods,person);
+       const needsHelp=/싸우|갇힌|쓰러|위협/.test(character(person).meet);
+       if(needsHelp&&!has('aided'+person)){
+         fight('동료를 도와 주변 적을 물리친다',entered.terrain,['wolf','guard'],()=>{
+           flag(s,'aided'+person);save();render();
+         },{start:layout.start,positions:layout.enemies,guest:person as CompanionId});
+       }else if(s.party.length<5)choose('동행을 제안한다',()=>{recruitMember(person);finish();});
+       else for(const id of s.party)choose(character(id).name+'에게 교역소로 돌아가 달라고 부탁한다',()=>{
+         s.party=s.party.filter(member=>member!==id);s.departed.push(id);recruitMember(person);finish();
+       });
+       if(!needsHelp||has('aided'+person))choose('교역소에서 기다려 달라고 부탁한다',()=>{recordRecruit(legacy,person);finish();});
+     }
+     choose('인사를 나누고 길을 떠난다',finish);
+   }else{
+     panel('버려진 보급 상자','안개 아래 낡은 보급 상자가 있다. 봉인은 뒤틀렸고 상자 옆에 날카로운 철사가 걸려 있다.',woods);
+     if(s.hp>15)choose('철사를 끊고 보급을 챙긴다 · 체력 15 소모, 45 G 획득',()=>{s.hp-=15;s.gold+=45;finish();});
+     choose('상자를 건드리지 않고 돌아간다',finish);
+   }
+ }
  }else if(n==='site'){
  const loc=find(s.site),i=lore.atlas.locations.filter(l=>r.zones.includes(l.id.slice(0,3))).findIndex(l=>l.id===loc.id);
  panel(loc.name,loc.text,woods);
@@ -255,11 +409,12 @@ export function campaign(root:HTMLElement,exit:()=>void,settings:Settings){
  }else if(n==='end'){
  const e=lore.endings[s.ending-1];panel(e.name,e.text+'\n\n'+e.last,titleArt);
  extra='<h3>'+esc(s.company)+'의 후일담</h3><p>'+esc(has('rescue')?'구조된 주민들이 에버린 광장을 다시 연다.':'외곽 수비병들이 에버린의 무너진 목책을 세운다.')+'</p><p>'+esc(has('purify')?'숲의 초소에서 은빛 늑대를 다시 보았다는 소식이 왔다.':has('banish')?'숲 경계에 결정이 박힌 발자국이 다시 나타났다.':'늑대 굴의 입구는 이끼에 덮였다.')+'</p>'+regions.filter(r=>has(r.flag)).map(r=>'<p>'+esc(r.name)+' · '+esc(r.act)+'</p>').join('')+s.modules.map((k,i)=>'<p>'+moduleLabels[i][0]+' · '+moduleLabels[i][moduleCodes[i].indexOf(k)+1]+'</p>').join('')+
- [...s.party,...s.departed].map(id=>'<p>'+character(id).name+' · '+esc(has('dead'+id)?'유품이 원정대에 돌아왔다.':s.departed.includes(id)?'갈림길에서 자신의 길을 택했다.':s.awaken[id]??'살아서 다음 길을 맞았다.')+'</p>').join('');
- choose('새로운 원정',()=>book('restart'));
+ [...s.party,...s.departed].map(id=>'<p>'+character(id).name+' · '+esc(has('dead'+id)?'유품이 원정대에 돌아왔다.':has('wounded'+id)?'부상을 입고 교역소로 먼저 돌아갔다.':s.departed.includes(id)?'갈림길에서 자신의 길을 택했다.':s.awaken[id]??'살아서 다음 길을 맞았다.')+'</p>').join('');
+ extra+=contributionReport();
+ step('황혼의 교역소로 귀환한다','hub');
  }
  if(!page&&['fire','roads','region','capital','mirror','lastfire'].includes(n)){
- choose('모닥불 · 동료 수첩',()=>book('party'));choose('에르델 자유 탐사',()=>book('atlas'));
+ choose('모닥불 · 동료 수첩',()=>book('party'));if(s.gear?.owned.length||s.relics?.length)choose('원정 장비 확인',()=>book('gear'));choose('에르델 자유 탐사',()=>book('atlas'));
  if(s.hp<200&&s.gold>=12)choose('야영 치료 · 12 G',rest);
  if(s.gold>=50)step('야영지에서 검을 벼린다 · 50 G',n,()=>{s.gold-=50;s.power++;});
  }

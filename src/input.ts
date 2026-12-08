@@ -6,6 +6,7 @@ export class GameInput {
   aim:{x:number;y:number}|null = null;
   stick = {x:0,y:0};
   guard = false;
+  rescue = false;
   press: number|null = null;
   pending:Action[] = [];
   move() {
@@ -25,6 +26,7 @@ export class GameInput {
     this.stick={x:0,y:0};
     this.aim=null;
     this.guard=false;
+    this.rescue=false;
     this.press=null;
     this.pending=[];
   }

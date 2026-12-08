@@ -1,7 +1,7 @@
 import {areaIds, areas, companions, items, tactics, type AreaId, type CompanionId, type ItemId, type Tactic} from './content.ts';
 
 export type Outcome = 'slain' | 'purified' | 'lost';
-export type Ally = {id:CompanionId; hp:number; trust:number; ult:number; state:'active'|'down'|'dead'; down:number};
+export type Ally = {id:CompanionId; hp:number; trust:number; ult:number; state:'active'|'down'|'dead'; down:number; maxHp?:number; rescues?:number};
 export type Run = {
   id:string; seed:number; area:AreaId; x:number; y:number; elapsed:number;
   player:{name:string; tint:string; hp:number; maxHp:number; mana:number; stamina:number; ult:number; corruption:number; level:number; xp:number; points:number; mastery:number; specialization:''|'검투사'|'수호기사'};
